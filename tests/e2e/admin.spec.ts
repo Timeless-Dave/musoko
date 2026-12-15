@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { choose } from './choose';
+import { switchRole } from './session';
 
 /**
  * Step 7: the administrator dashboard. IDs refer to docs/ACCEPTANCE.md.
- * Below 1200px the role switcher sits in the "Demo settings" sheet, so the
- * helpers open it first when the button is there.
+ * Each role is opened by signing in as its seeded account (tests/e2e/session.ts).
  */
 
 interface Stored {
@@ -21,24 +21,6 @@ interface Stored {
 }
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('musoko.demo.v1')!).state as Stored);
 
-async function openSettings(page: Page) {
-  const button = page.getByRole('button', { name: 'Demo settings' });
-  if (await button.isVisible()) {
-    await button.click();
-    await expect(page.getByRole('dialog', { name: 'Demo settings' })).toBeVisible();
-  }
-}
-async function switchRole(page: Page, role: 'Buyer' | 'Farmer' | 'Administrator') {
-  await openSettings(page);
-  const radio = page.getByRole('radio', { name: role });
-  await page.locator('label', { has: radio }).click();
-  await expect(radio).toBeChecked();
-  const dialog = page.getByRole('dialog', { name: 'Demo settings' });
-  if (await dialog.isVisible()) {
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-  }
-}
 /** Opens an administrator page as the demo administrator. */
 async function asAdmin(page: Page, path = '/admin') {
   await page.goto(path);
@@ -51,10 +33,10 @@ const chip = (page: Page, name: RegExp | string) => page.locator('label', { has:
 const row = (page: Page, title: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 const check = async (page: Page) => expect((await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze()).violations).toEqual([]);
 
-test('only an administrator gets in, and the demo says how to look around as one', async ({ page }) => {
+test('only an administrator gets in, and someone signed out is offered the sign-in', async ({ page }) => {
   await page.goto('/admin');
   await expect(page.getByText('This area is for Musoko administrators.')).toBeVisible();
-  await expect(page.getByText('choose “Administrator” under “Viewing as”')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in as an administrator' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText('870-555-0101');
 
   await switchRole(page, 'Administrator');
@@ -81,7 +63,7 @@ test('CONS-1, CONS-2, TRUST-1, MODE-1: a profile started for a farmer is a draft
   await expect(page).toHaveURL(/\/admin\/farms\/farm-/);
   await expect(page.getByRole('heading', { level: 2, name: 'Fennel Row Farm' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Waiting for the farmer’s consent', level: 3 })).toBeVisible();
-  await expect(page.getByText('Started by an administrator: Demo Administrator')).toBeVisible();
+  await expect(page.getByText('Started by an administrator: Musoko team')).toBeVisible();
   const draft = (await stored(page)).db.farmer_profiles.find((f) => f.slug === 'fennel-row-farm')!;
   expect(draft).toMatchObject({
     publicationStatus: 'draft', consentMethod: null, userId: null, showPhone: false, showEmail: false, showExactLocation: false,
@@ -100,7 +82,7 @@ test('CONS-1, CONS-2, TRUST-1, MODE-1: a profile started for a farmer is a draft
   const consented = (await stored(page)).db.farmer_profiles.find((f) => f.id === draft.id)!;
   expect(consented).toMatchObject({ consentMethod: 'by_phone', consentRecordedBy: 'user-demo-admin', publicationStatus: 'draft' });
   expect(consented.consentDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await expect(page.getByText(/By phone, \d+ \w+ \d{4}, written down by Demo Administrator/).first()).toBeVisible();
+  await expect(page.getByText(/By phone, \d+ \w+ \d{4}, written down by Musoko team/).first()).toBeVisible();
 
   // Still not public until Musoko lists it.
   await page.goto('/farmers/fennel-row-farm');

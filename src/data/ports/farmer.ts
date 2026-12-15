@@ -33,9 +33,10 @@ export interface FarmerGateway {
   /**
    * A new farmer registers. Consent to publish is recorded now (CONS-2). The
    * profile is a draft until Musoko reviews it (TRUST-1); nothing is public.
-   * In demo mode the browser is signed in as the new farmer.
+   * With an actor, the farm is attached to that signed-in account, which becomes
+   * a farmer's. Without one (tests only), a new account is made and signed in.
    */
-  registerFarmer(input: RegistrationInput): Promise<RegistrationReceipt>;
+  registerFarmer(input: RegistrationInput, actor?: Actor | null): Promise<RegistrationReceipt>;
 
   getOwnFarm(actor: Actor): Promise<OwnFarm>;
   updateOwnProfile(actor: Actor, input: FarmProfileInput): Promise<OwnFarm>;

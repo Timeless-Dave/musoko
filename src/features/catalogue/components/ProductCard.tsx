@@ -7,7 +7,6 @@ import { PhotoCycle } from '@/design-system/patterns';
 import { Button, MetaLine, Tag } from '@/design-system/primitives';
 import type { PublicProduct } from '@/domain/types';
 import { CompareToggle } from '@/features/compare';
-import { DemoMark } from '@/features/demo';
 import { formatDate, formatListingPrice, formatUnitPrice } from '@/lib/format';
 import { useMounted } from '@/lib/useMounted';
 import { listingPhotos, pickupSummary, quantityLine, statusDetail } from '../format';
@@ -75,7 +74,6 @@ export function ProductCard({
       <MetaLine>
         {miles != null ? <span>{copy.product.away(miles)}</span> : null}
         <span>{copy.product.updated(formatDate(product.availability.updatedAt))}</span>
-        {product.isDemo ? <DemoMark /> : null}
       </MetaLine>
       <div className="product-card__actions">
         <CompareToggle productId={product.id} />

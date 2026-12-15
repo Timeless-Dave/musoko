@@ -136,7 +136,7 @@ describe('seed integrity', () => {
       if (c.phone) expect(c.phone).toMatch(/^870-555-01\d\d$/);
       if (c.email) expect(c.email).toMatch(/\.example$/);
     }
-    for (const r of [...db.farmer_profiles, ...db.products, ...db.pickup_locations, ...db.institutions]) expect(r.isDemo).toBe(true);
+    for (const r of [...db.farmer_profiles, ...db.products, ...db.pickup_locations.filter((l) => !l.isConfirmed), ...db.institutions]) expect(r.isDemo).toBe(true);
     for (const c of db.institution_contacts) expect(c.email).toMatch(/\.example$/);
     expect(JSON.stringify(db)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(/);
   });
@@ -290,11 +290,15 @@ describe('SEED-8 thin communities', () => {
 });
 
 describe('SEED-9 markets and pickups', () => {
-  it('has 5 markets in 5 communities, 3 pickups, options for every published farm, 3 or more delivering', () => {
+  it('has 5 markets in 5 communities, 3 demo pickups plus Delta Circle, options for every published farm, 3 or more delivering', () => {
     const demo = db.farmers_markets.filter((m) => m.isDemo);
     expect(demo).toHaveLength(5);
     expect(new Set(demo.map((m) => m.communityId)).size).toBe(5);
-    expect(db.pickup_locations).toHaveLength(3);
+    expect(db.pickup_locations.filter((l) => l.isDemo)).toHaveLength(3);
+    const confirmed = db.pickup_locations.filter((l) => l.isConfirmed);
+    expect(confirmed.map((l) => l.slug)).toEqual(['delta-circle']);
+    expect(confirmed[0]!.isDemo).toBe(false);
+    expect(db.farmer_pickup_options.some((o) => o.pickupLocationId === confirmed[0]!.id)).toBe(true);
     for (const f of db.farmer_profiles.filter((p) => p.publicationStatus === 'published')) {
       expect(db.farmer_pickup_options.some((o) => o.farmerProfileId === f.id), f.farmName).toBe(true);
     }
@@ -345,8 +349,10 @@ describe('SEED-12 inquiries', () => {
 });
 
 describe('SEED-13 accounts', () => {
-  it('has one user per role and a demo farmer who owns a Helena-West Helena farm with lapsed listings', () => {
-    expect(db.users).toHaveLength(3);
+  it('has a user per role, a business buyer, and a demo farmer who owns a Helena-West Helena farm with lapsed listings', () => {
+    expect(db.users).toHaveLength(4);
+    expect(db.user_credentials).toHaveLength(4);
+    expect(db.account_profiles.find((a) => a.accountType === 'business')?.businessKind).toBe('restaurant');
     expect(new Set(db.user_roles.map((r) => r.role))).toEqual(new Set(['farmer', 'buyer', 'administrator']));
     for (const role of ['farmer', 'buyer', 'administrator'] as const) {
       expect(db.user_roles.find((r) => r.userId === DEMO_ACCOUNTS[role].userId)!.role).toBe(role);

@@ -24,7 +24,9 @@ describe('map places', () => {
     expect(places.filter((p) => p.kind === 'farm')).toHaveLength(catalogue.farms.length);
     expect(places.filter((p) => p.kind === 'market')).toHaveLength(catalogue.markets.length);
     expect(places.filter((p) => p.kind === 'pickup')).toHaveLength(catalogue.pickupLocations.length);
-    expect(places.filter((p) => p.kind !== 'market').every((p) => p.isDemo)).toBe(true);
+    // Real markets and confirmed pickup spots (Delta Circle) are not demo data; everything else is.
+    const confirmed = new Set(catalogue.pickupLocations.filter((l) => l.isConfirmed).map((l) => l.id as string));
+    expect(places.filter((p) => p.kind !== 'market' && !confirmed.has(p.id)).every((p) => p.isDemo)).toBe(true);
   });
 
   it('PRIV-1: a farm sits at the town centre unless the farmer opted in to the exact place', async () => {

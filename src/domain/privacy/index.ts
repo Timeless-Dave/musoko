@@ -210,6 +210,7 @@ export function toPublicPickupLocation(location: PickupLocation): PublicPickupLo
     point: location.point,
     description: location.description,
     isDemo: location.isDemo,
+    isConfirmed: location.isConfirmed,
   };
 }
 

@@ -8,7 +8,6 @@ import { EmptyState, PageHeader } from '@/design-system/patterns';
 import { Section } from '@/design-system/primitives';
 import { monthName } from '@/domain/planning';
 import { FarmCard, useMilesFrom, usePublicFarms, usePublicProducts, useSelectedCommunity } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { usePublicInstitutions } from './hooks';
 
 const w = copy.institutions;
@@ -91,7 +90,6 @@ export function InstitutionsHome() {
                     {w.months(monthName(n.startMonth), monthName(n.endMonth))}
                     {n.note ? <span className="need-row__note">{n.note}</span> : null}
                   </div>
-                  {n.isDemo ? <DemoMark /> : null}
                 </li>
               );
             })}

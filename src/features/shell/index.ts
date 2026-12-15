@@ -4,3 +4,4 @@ export { AppSidebar, SidebarToggle } from './components/SidebarNav';
 export { SIDEBAR, NAV } from './nav';
 export { isNavActive } from './nav-active';
 export { NavIcon } from './NavIcon';
+export { useScheduledJobs } from './useScheduledJobs';

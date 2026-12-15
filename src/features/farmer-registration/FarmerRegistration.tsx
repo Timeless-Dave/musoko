@@ -8,7 +8,7 @@ import { services } from '@/data';
 import { GatewayError } from '@/data/ports';
 import { Button, Checkbox, CheckGroup, Field, Section, Select } from '@/design-system/primitives';
 import type { RegistrationInput } from '@/domain/farmer';
-import { SESSION_KEY } from '@/features/auth';
+import { RequireSignIn, SESSION_KEY, useActor, useSession } from '@/features/auth';
 import { useCommunities } from '@/features/catalogue';
 import { useMounted } from '@/lib/useMounted';
 
@@ -54,10 +54,25 @@ function toInput(v: Values): RegistrationInput {
  * what they may see. Consent to publish is part of registering and is recorded
  * with the date. The farmer's profile is a draft until Musoko has reviewed it.
  */
+/** The farm form. A farm belongs to an account, so signing in (or up) comes first. */
 export function FarmerRegistration() {
+  return (
+    <RequireSignIn onboarding="any">
+      <Registration />
+    </RequireSignIn>
+  );
+}
+
+function Registration() {
   const mounted = useMounted();
+  const router = useRouter();
+  const { data: session } = useSession();
   const { data: communities } = useCommunities();
-  if (!mounted || !communities) {
+  const hasFarm = Boolean(session?.farmerProfileId);
+  useEffect(() => {
+    if (hasFarm) router.replace('/dashboard');
+  }, [hasFarm, router]);
+  if (!mounted || !communities || hasFarm) {
     return (
       <Section pad="tight">
         <p role="status">{copy.common.loading}</p>
@@ -70,6 +85,7 @@ export function FarmerRegistration() {
 function Form({ communities }: { communities: Array<{ id: string; name: string }> }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const actor = useActor();
   const [step, setStep] = useState<1 | 2>(1);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -78,8 +94,8 @@ function Form({ communities }: { communities: Array<{ id: string; name: string }
   const shownStep = useRef(step);
 
   const register = useMutation({
-    mutationFn: (input: RegistrationInput) => services.gateway.registerFarmer(input),
-    // The browser is now the new farmer: the session and everything the farmer reads must follow.
+    mutationFn: (input: RegistrationInput) => services.gateway.registerFarmer(input, actor),
+    // The account is now a farmer's: the session and everything the farmer reads must follow.
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: SESSION_KEY }), queryClient.invalidateQueries({ queryKey: ['own'] })]),
   });
 

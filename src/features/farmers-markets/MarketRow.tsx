@@ -7,7 +7,6 @@ import { PhotoFrame } from '@/design-system/patterns';
 import { MetaLine } from '@/design-system/primitives';
 import type { PublicMarket } from '@/domain/types';
 import { scheduleLines } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 
 /** General market photographs. They illustrate a market, not this market. */
 export const MARKET_PHOTOS = [
@@ -90,7 +89,7 @@ export function MarketRow({
         )}
         <MetaLine>
           <span>{market.town}</span>
-          {market.isDemo ? <DemoMark /> : <span className="public-mark" title={copy.pickupPage.source}>{copy.pickupPage.publicMarket}</span>}
+          {market.isDemo ? null : <span className="public-mark" title={copy.pickupPage.source}>{copy.pickupPage.publicMarket}</span>}
         </MetaLine>
       </div>
     </article>

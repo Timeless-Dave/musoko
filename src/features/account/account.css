@@ -1,0 +1,378 @@
+/* The account area, reports and the header's account corner. Colours come from tokens only. */
+
+.account-body {
+  display: grid;
+  gap: var(--space-12);
+  padding-block: var(--space-8) var(--space-16);
+}
+.account-head {
+  display: grid;
+  gap: var(--space-2);
+}
+.account-head__name {
+  font: var(--weight-display) var(--text-display-l) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-l);
+  text-wrap: balance;
+}
+.account-section {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.account-section--narrow {
+  max-width: 44rem;
+}
+.account-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+.account-title {
+  font: var(--weight-display) var(--text-display-m) / var(--leading-display) var(--font-display);
+  letter-spacing: var(--tracking-m);
+  text-wrap: balance;
+}
+.account-subtitle {
+  font: var(--weight-display) var(--text-display-s) / 1.15 var(--font-display);
+  letter-spacing: var(--tracking-s);
+}
+.account-lead {
+  max-width: var(--measure);
+  font-size: var(--text-lead);
+  line-height: 1.4;
+}
+.account-note {
+  max-width: var(--measure);
+}
+.account-stack {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.account-back {
+  justify-self: start;
+  font-weight: var(--weight-strong);
+}
+.account-back::before {
+  content: '← ';
+}
+.account-about {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-field);
+  background: var(--ground-raised);
+}
+.account-form {
+  display: grid;
+  gap: var(--space-5);
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.account-error,
+.account-saved {
+  min-height: 1.5em;
+  font-weight: var(--weight-strong);
+}
+.account-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.account-facts dt {
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+}
+.account-facts dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+.account-signout {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  box-shadow: 0 calc(-1 * var(--rule-width)) 0 var(--rule);
+}
+
+/* Quick links: plain rows with an arrow, no icon tiles. */
+.quick-links {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 48rem) {
+  .quick-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+  }
+}
+.quick-links__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  padding-block: var(--space-3);
+  box-shadow: 0 var(--rule-width) 0 var(--rule);
+  color: inherit;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .quick-links__link:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Inbox and report lists: hairlines between rows, unread lines in the strong weight. */
+.inbox-list,
+.ticket-list,
+.thread {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox-line,
+.ticket-row {
+  box-shadow: 0 var(--rule-width) 0 var(--rule);
+}
+.inbox-list > .inbox-line:not(:has(button)) {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+}
+.inbox-line__button,
+.ticket-row__link {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-4) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.inbox-line__button:focus-visible,
+.ticket-row__link:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+@media (hover: hover) {
+  .inbox-line__button:hover,
+  .ticket-row__link:hover {
+    background: var(--ground-raised);
+  }
+}
+.inbox-line__title,
+.ticket-row__title {
+  font-size: var(--text-lead);
+  line-height: 1.3;
+}
+.inbox-line[data-unread] .inbox-line__title {
+  font-weight: var(--weight-display);
+}
+.inbox-line__body {
+  max-width: var(--measure);
+}
+.inbox-line__unread {
+  font-weight: var(--weight-strong);
+}
+.ticket-row__title {
+  font-weight: var(--weight-strong);
+}
+.ticket-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Progress: three steps on one line, the reached ones in full ink. */
+.ticket-progress {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--ground-raised);
+}
+.ticket-progress__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticket-progress__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-lead);
+}
+.ticket-progress__step[data-done] {
+  color: var(--ink);
+}
+.ticket-progress__step[aria-current='step'] {
+  font-weight: var(--weight-display);
+}
+.ticket-progress__help {
+  max-width: var(--measure);
+}
+
+/* Conversation: the team's messages sit on the raised ground, the reporter's on the page. */
+.thread {
+  gap: var(--space-3);
+}
+.thread__item {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--rule);
+}
+.thread__item[data-from='musoko'] {
+  background: var(--ground-raised);
+  box-shadow: none;
+}
+.thread__body {
+  max-width: var(--measure);
+  white-space: pre-wrap;
+}
+.thread__status {
+  font-weight: var(--weight-strong);
+}
+
+.admin-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--ground-raised);
+}
+.ticket-row__urgent {
+  font-weight: var(--weight-display);
+}
+
+/* ---- Header account corner ---- */
+.account-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.account-menu__placeholder {
+  display: inline-block;
+  width: var(--tap);
+  height: var(--tap);
+}
+.account-menu__inbox {
+  position: relative;
+}
+.account-menu__count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-display);
+  line-height: 1.6;
+  text-align: center;
+}
+.account-menu__trigger {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.account-menu__trigger > span {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--ground);
+  font: var(--weight-display) 1rem / 1 var(--font-display);
+}
+.account-menu__trigger:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+.account-menu__content {
+  z-index: var(--z-dialog);
+  min-width: 15rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  animation: account-menu-in var(--dur-fast) var(--ease-out);
+}
+@keyframes account-menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-menu__content {
+    animation: none;
+  }
+}
+.account-menu__who {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+}
+.account-menu__name {
+  font-weight: var(--weight-strong);
+}
+.account-menu__type {
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+}
+.account-menu__rule {
+  height: var(--rule-width);
+  margin: var(--space-1) 0;
+  background: var(--rule);
+}
+.account-menu__item {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-field);
+  cursor: pointer;
+  outline: none;
+}
+.account-menu__item[data-highlighted] {
+  background: var(--ground-raised);
+}
+.account-menu__item:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+}
+@media (max-width: 30rem) {
+  .account-menu__sign-in {
+    padding-inline: var(--space-3);
+  }
+}

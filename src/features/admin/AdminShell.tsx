@@ -2,15 +2,14 @@
 
 import type { ReactNode } from 'react';
 import { copy } from '@/content/copy';
-import { services } from '@/data';
 import { EmptyState } from '@/design-system/patterns';
-import { Section } from '@/design-system/primitives';
+import { Button, Section } from '@/design-system/primitives';
 import { useSession } from '@/features/auth';
 import { useMounted } from '@/lib/useMounted';
 
 /**
  * Wraps every administrator page. Only a signed-in administrator gets past it;
- * anyone else is told what this area is for and, in the demo, how to look around.
+ * anyone else is told what this area is for and, if signed out, offered the sign-in.
  * The gateway checks the role again on every call: this is the courtesy, not the lock.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -34,7 +33,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <p id="admin-guard" className="admin-note">
                 {copy.admin.notAdminBody}
               </p>
-              {services.mode === 'demo' ? <p className="admin-note">{copy.admin.notAdminDemo}</p> : null}
+              {session ? null : (
+                <Button href="/login?next=%2Fadmin">{copy.admin.signIn}</Button>
+              )}
             </div>
           }
         />

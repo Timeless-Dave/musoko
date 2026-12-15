@@ -9,7 +9,6 @@ import { comingSoonMonths } from '@/domain/availability';
 import { SELLING_UNITS, type OwnListing } from '@/domain/farmer';
 import type { Settings, SellingUnit } from '@/domain/types';
 import { STATUS_FILL } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { formatListingPrice, formatUnitPrice } from '@/lib/format';
 import { normalizedUnitPrice } from '@/domain/units';
 import { fieldWords, failureWords } from './errors';
@@ -98,7 +97,6 @@ export function ListingRow({ listing, now, settings }: { listing: OwnListing; no
           <span>{productType.name}</span>
           <span>{formatListingPrice(product.priceCents, product.sellingUnit, product.unitSize)}</span>
           {unitPrice ? <span>{formatUnitPrice(unitPrice)}</span> : null}
-          {product.isDemo ? <DemoMark /> : null}
         </MetaLine>
         <p className="listing-row__status">
           <StatusMark fill={STATUS_FILL[listing.status]} size="body" />

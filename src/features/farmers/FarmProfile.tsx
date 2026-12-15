@@ -15,7 +15,6 @@ import {
   usePublicProducts,
   recordPreviewOpen,
 } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 
 export function FarmProfile() {
@@ -73,7 +72,6 @@ export function FarmProfile() {
             <MetaLine>
               <span>{copy.claims.listed}</span>
               <span>{copy.farms.listings(listings.length)}</span>
-              {farm.isDemo ? <DemoMark /> : null}
             </MetaLine>
             <div className="farm-head__actions">
               <Button
@@ -114,6 +112,11 @@ export function FarmProfile() {
           <EmptyState sentence={copy.farms.noListings} />
         )}
         <p className="farm-statement">{copy.transaction.statement}</p>
+        <p className="farm-statement">
+          <Link href={`/account/support/new?about=${encodeURIComponent(`farm:${farm.id}`)}&label=${encodeURIComponent(farm.farmName)}`}>
+            {copy.support.reportThis}
+          </Link>
+        </p>
       </Section>
 
       <Section tone="inverse" pad="tight" aria-labelledby="farm-story">

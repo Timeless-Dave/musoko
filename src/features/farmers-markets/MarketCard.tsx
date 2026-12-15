@@ -7,7 +7,6 @@ import { PhotoFrame } from '@/design-system/patterns';
 import { MetaLine } from '@/design-system/primitives';
 import type { PublicMarket } from '@/domain/types';
 import { scheduleLines } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { MARKET_PHOTOS } from './MarketRow';
 
 /** A market on a shelf: a stall photograph, its name, when it opens, where. */
@@ -35,7 +34,7 @@ export function MarketCard({ market, index, miles }: { market: PublicMarket; ind
         <span className="pill-note">{scheduleLines(market.schedule).join(', ')}</span>
         <MetaLine>
           <span>{copy.markets.farmerCount(market.farms.length)}</span>
-          {market.isDemo ? <DemoMark /> : <span className="public-mark" title={copy.pickupPage.source}>{copy.pickupPage.publicMarket}</span>}
+          {market.isDemo ? null : <span className="public-mark" title={copy.pickupPage.source}>{copy.pickupPage.publicMarket}</span>}
         </MetaLine>
       </div>
     </article>

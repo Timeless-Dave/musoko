@@ -17,6 +17,7 @@ export * from './inquiries';
 export * from './institutions';
 export * from './farmer';
 export * from './admin';
+export * from './support';
 export * from './demo';
 
 export interface Services {

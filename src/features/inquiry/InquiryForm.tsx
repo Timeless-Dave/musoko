@@ -19,7 +19,6 @@ import {
   usePublicFarms,
   usePublicProducts,
 } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { formatListingPrice } from '@/lib/format';
 import { useMounted } from '@/lib/useMounted';
 import { getTabKey, useSendInquiry } from './hooks';
@@ -41,7 +40,8 @@ const STEPS = 2;
 /**
  * The inquiry form. Two screens, then the status page: what you would like and
  * how to get it, then how the farmer reaches you. The transaction statement is
- * on both. Reached from a product card (`?product=`) or a farm page (`?farm=`).
+ * on both. Reached from a product card (`?product=`) or a farm page (`?farm=`);
+ * a pickup spot's page adds `?pickup=` so that spot starts chosen.
  */
 export function InquiryForm() {
   const mounted = useMounted();
@@ -59,6 +59,7 @@ export function InquiryForm() {
 
   const productId = params.get('product');
   const farmSlug = params.get('farm');
+  const pickupId = params.get('pickup');
   const product = productId ? (products.find((p) => p.id === productId) ?? null) : null;
   const farm = product
     ? (farms.find((f) => f.id === product.farm.id) ?? null)
@@ -82,9 +83,10 @@ export function InquiryForm() {
   }
   return (
     <InquiryFormBody
-      key={`${farm.id}:${product?.id ?? ''}`}
+      key={`${farm.id}:${product?.id ?? ''}:${pickupId ?? ''}`}
       farm={farm}
       product={product}
+      pickupOptionId={farm.pickupOptions.some((o) => o.id === pickupId) ? pickupId : null}
       listings={products.filter((p) => p.farm.id === farm.id)}
     />
   );
@@ -104,10 +106,13 @@ function InquiryFormBody({
   farm,
   product,
   listings,
+  pickupOptionId,
 }: {
   farm: PublicFarm;
   /** Set when the buyer came from a listing. */
   product: PublicProduct | null;
+  /** Set when the buyer came from a pickup spot's page (`?pickup=`). */
+  pickupOptionId: string | null;
   listings: PublicProduct[];
 }) {
   const router = useRouter();
@@ -122,7 +127,7 @@ function InquiryFormBody({
   const form = useForm<InquiryFormValues>({
     defaultValues: {
       listing: product?.id ?? '',
-      pickupOptionId: farm.pickupOptions.length === 1 ? farm.pickupOptions[0]!.id : '',
+      pickupOptionId: pickupOptionId ?? (farm.pickupOptions.length === 1 ? farm.pickupOptions[0]!.id : ''),
       quantity: '',
       replyChannel: 'text',
       name: '',
@@ -267,7 +272,6 @@ function InquiryFormBody({
                 {product.farm.farmName}, {product.farm.town}
               </span>
               <span>{formatListingPrice(product.priceCents, product.sellingUnit, product.unitSize)}</span>
-              {product.isDemo ? <DemoMark /> : null}
             </MetaLine>
           </div>
         ) : farm.isDemo ? (
@@ -275,7 +279,6 @@ function InquiryFormBody({
             <span>
               {farm.farmName}, {farm.location.town}
             </span>
-            <DemoMark />
           </MetaLine>
         ) : null}
 

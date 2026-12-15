@@ -164,7 +164,6 @@ export function InquiriesPage() {
                   key={selected.inquiry.id}
                   record={selected}
                   farmPhone={farm.contact.phone}
-                  isDemo={farm.profile.isDemo}
                   now={now}
                   settings={settings}
                 />

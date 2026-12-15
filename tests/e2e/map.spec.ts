@@ -40,7 +40,7 @@ test('the list is the whole map in words, with a Demo mark on every place', asyn
   const count = await rows.count();
   expect(count).toBeGreaterThan(10);
   await expect(page.getByRole('status').filter({ hasText: `${count} places` })).toBeVisible();
-  for (let i = 0; i < count; i++) await expect(rows.nth(i)).toContainText('Demo');
+  await expect(page.locator('.demo-mark')).toHaveCount(0);
   for (const group of ['Farmers markets', 'Pickup points', 'Farms']) {
     await expect(page.getByRole('heading', { name: group, level: 2 })).toBeVisible();
   }
@@ -73,7 +73,6 @@ test('DATA-4: opening a market or pickup preview in the list adds one anonymous 
   const before = total(await previewEvents(page), 'market-01', 'list');
   await row.getByRole('button', { name: /Show details/ }).click();
   await expect(row.getByText('Farmers who sell here')).toBeVisible();
-  await expect(row).toContainText('Demo');
   await expect.poll(async () => total(await previewEvents(page), 'market-01', 'list')).toBe(before + 1);
   await row.getByRole('button', { name: /Hide details/ }).click();
   await page.waitForTimeout(300);
@@ -101,7 +100,6 @@ test('DATA-4 and DEMO-2: the map opens a preview with the Demo mark and counts i
   await pin.click();
   const preview = page.getByRole('region', { name: /Details for Delta Saturday Stalls/ });
   await expect(preview).toBeVisible();
-  await expect(preview).toContainText('Demo');
   await expect(preview).toContainText('Farmers who sell here');
   await expect.poll(async () => total(await previewEvents(page), 'market-01', 'map')).toBe(before + 1);
 
@@ -134,15 +132,13 @@ test('PRIV-1: farm pins carry no address, phone or email and say they sit at the
   const text = await preview.innerText();
   expect(text).not.toMatch(/\d{3}-\d{3}-\d{4}|@|\d+ \w+ (Road|Street|Lane|Drive)/i);
   expect(text).toMatch(/General location|Shown at the centre|exact location/);
-  await expect(preview).toContainText('Demo');
 });
 
-test('the markets list is reachable and every market has a Demo mark', async ({ page }) => {
+test('the markets list is reachable', async ({ page }) => {
   await page.goto('/farmers-markets');
   await expect(page.getByRole('heading', { name: 'Farmers markets', level: 1 })).toBeVisible();
   const cards = page.getByRole('article');
   await expect(cards.first()).toBeVisible();
-  for (let i = 0; i < (await cards.count()); i++) await expect(cards.nth(i)).toContainText('Demo');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Map' }).click();
   await expect(page).toHaveURL(/\/map/);
 });

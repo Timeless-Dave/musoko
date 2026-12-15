@@ -37,13 +37,13 @@ function pinLabel(pin: Pin): string {
   const [first] = pin.places;
   if (pin.kind === 'farm') {
     return pin.places.length > 1
-      ? `${copy.map.farmsNear(pin.places.length, first.town)}. ${copy.demo.mark}`
-      : `${copy.map.farmNear(first.name, first.town)}. ${copy.demo.mark}`;
+      ? `${copy.map.farmsNear(pin.places.length, first.town)}`
+      : `${copy.map.farmNear(first.name, first.town)}`;
   }
   const kind = copy.map.kinds[pin.kind];
   return pin.places.length > 1
-    ? `${copy.map.kindsPlural[pin.kind]} in ${first.town}, ${pin.places.length}. ${copy.demo.mark}`
-    : `${copy.map.placeLabel(kind, first.name, first.town)}. ${copy.demo.mark}`;
+    ? `${copy.map.kindsPlural[pin.kind]} in ${first.town}, ${pin.places.length}`
+    : `${copy.map.placeLabel(kind, first.name, first.town)}`;
 }
 
 /**

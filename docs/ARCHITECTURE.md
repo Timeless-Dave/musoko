@@ -42,7 +42,7 @@ export const services: Services = env.dataMode === 'live' ? createLiveServices()
 | Port | Demo adapter | Live adapter |
 |---|---|---|
 | `DataGateway` | Zustand store persisted to `localStorage`, seeded from `src/data/seed` | Supabase, through server actions |
-| `AuthService` | Role switcher with one farmer, one buyer, one administrator | Supabase Auth, phone and email |
+| `AuthService` | Email and password accounts kept in the browser store (salted PBKDF2 hash, never the password) | Supabase Auth, phone and email |
 | `NotificationService` | Writes to the console and to an in-app "demo outbox" | SMS and email provider, server side |
 | `MapConfig` | OpenFreeMap style URL | Same, or a configured tile source |
 | `ImageStore` | Compressed in the browser, stored as a data URL in the demo store | Supabase Storage with server-side compression |
@@ -52,11 +52,19 @@ Adapters are loaded with dynamic import so the Supabase client is never in the d
 
 ### Demo persistence
 
-- Storage key `musoko.demo.v1`, in `localStorage`, so changes survive navigation, reload and role switching.
-- "Reset demo data" clears the key and reseeds. It lives in the demo strip (DESIGN.md) and is reachable from every page.
+- Storage key `musoko.demo.v1`, in `localStorage`, so changes survive navigation, reload, sign-in and sign-out.
+- There is no reset control on the site (owner decision, 2026-12-13). Clearing the browser's site data reseeds.
 - Seed dates are stored as offsets from "now" and resolved on first load. The demo never goes stale, and the "Available now" to "Availability unconfirmed" lapse is visible by design in a few seeded listings.
 - A schema version sits in the stored state. A version mismatch triggers a reseed and a visible notice, never a silent wipe mid-session.
 - Writes are optimistic only inside the store. A screen shows "saved" only after the store write has returned.
+
+### Accounts, reports and the inbox (owner decision, 2026-12-13)
+
+- `/login`, `/signup`, `/onboarding` (`src/features/auth`). After sign-in each role lands in its own interface: `landingPath` in `src/domain/accounts`.
+- `/account` (`src/features/account`): overview, inbox, help and reports, settings. Used by individuals and businesses, and by farmers and administrators for their own reports.
+- `/admin/support` and `/admin/people`: the team's report queue (`sortForTeam` in `src/domain/support`) and account pausing and closing.
+- The port is `SupportGateway` (`src/data/ports/support.ts`); the live schema is `supabase/migrations/20261213000000_accounts_and_support.sql`.
+- The local adapter seeds one account per interface so each can be opened before Supabase is connected (`LOCAL_SIGN_INS` in `src/data/seed/users.ts`): `admin@musoko.local` / `musoko-admin`, `farmer@musoko.local` / `musoko-farmer`, `buyer@musoko.local` / `musoko-buyer`, `business@musoko.local` / `musoko-business`. They do not exist in live mode.
 
 ### Scheduled behaviour
 

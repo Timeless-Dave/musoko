@@ -18,14 +18,14 @@ If two documents disagree, the order of authority is: brief Sections 1 to 3, the
 
 ## Rules that are never traded away
 
-1. **Runs with no credentials.** `pnpm install && pnpm dev` must work on a clean machine with an empty `.env`. Demo mode is the default.
-2. **Everything in demo mode is fictional and says so.** Demo watermark and demo strip on every page, a Demo mark on every farm, product and market.
+1. **Runs with no credentials.** `pnpm install && pnpm dev` must work on a clean machine with an empty `.env`. The local (browser-storage) adapter is the default until Supabase is connected.
+2. **No demo chrome.** Owner decision, 2026-12-13: the site is presented as production. No demo watermark, demo strip, role switcher or per-card "Demo" mark. The seeded farms and products stay as sample content (`isDemo` stays in the data so they can be removed in one pass) and must be replaced with real, consented farms before public launch.
 3. **Location privacy.** Exact coordinates and street addresses live in a separate private table or collection. No public query, component prop or API response ever carries them. Public pins sit at the town centre unless the farmer opted in.
 4. **Contact privacy.** A farmer's phone and email are public only when the farmer switched that on. "Contact me" shares the phone with one buyer, after the farmer confirms.
 5. **Consent before publication.** A profile created by an administrator is a draft until consent is recorded (method, date, recorded by). Admin edits to a published profile mark it "awaiting farmer review".
 6. **Claims.** "Listed" is the only profile-level label. "Verified" attaches to one claim with recorded evidence. Everything else is "farmer-reported". Never a "Verified farmer" badge. Never imply SNAP/EBT acceptance, health benefits or guaranteed affordability.
 7. **No lost saves.** If a screen says something was saved, it survives navigation, role switch and reload.
-8. **Phase 2 and 3 are not built.** No AI assistant, institutional portal, quotes, food-access programs, buyer accounts. One short "coming soon" note on the homepage is the only mention. The data model reserves room for them.
+8. **Accounts.** Owner decision, 2026-12-13: everyone signs in at `/login` (or signs up at `/signup`) and lands in their own interface: individuals and businesses in `/account`, farmers in `/dashboard`, administrators in `/admin`. Onboarding (`/onboarding`) asks individual, business (hospital, school, restaurant…) or farmer and explains how Musoko works. Signed-in people report problems as tickets and follow them in their inbox; administrators answer reports and pause or close accounts at `/admin/support` and `/admin/people`. Browsing stays open without an account. Still not built: quotes, food-access programs.
 9. **No secrets in client code.** Only `NEXT_PUBLIC_*` values reach the browser, and none of them is a secret.
 
 ## Stack

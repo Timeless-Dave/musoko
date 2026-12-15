@@ -64,16 +64,16 @@ describe('persistence (MODE-1)', () => {
     expect(stored(storage).state.db).toEqual(before);
   });
 
-  it('signs out to the buyer account', async () => {
+  it('signs out to nobody', async () => {
     const s = open(createMemoryStorage());
     await s.demo!.switchRole('administrator');
     await s.auth.signOut();
-    expect((await s.auth.getSession())!.role).toBe('buyer');
+    expect(await s.auth.getSession()).toBeNull();
   });
 });
 
 describe('reset (MODE-3)', () => {
-  it('restores a state deep-equal to the seed, keeps the role, clears outbox and notice', async () => {
+  it('restores a state deep-equal to the seed, keeps a seeded sign-in, clears outbox and notice', async () => {
     const storage = createMemoryStorage();
     const s = open(storage);
     await s.demo!.switchRole('farmer');
@@ -82,7 +82,7 @@ describe('reset (MODE-3)', () => {
     await s.demo!.reset();
     const after = stored(storage).state;
     expect(after.db).toEqual(buildSeed(NOW, defaultSettings));
-    expect(after.session.role).toBe('farmer');
+    expect(after.session.userId).toBe('user-demo-farmer');
     expect(after.outbox).toEqual([]);
     expect(after.notice).toBeNull();
     expect(await status(s, LAPSED)).toBe('unconfirmed');

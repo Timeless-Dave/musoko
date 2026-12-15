@@ -94,7 +94,7 @@ describe('profiles started by an administrator (CONS-1, CONS-2, TRUST-1)', () =>
       userId: null, createdBy: admin.userId, createdByRole: 'administrator', publicationStatus: 'draft',
       consentMethod: null, showPhone: false, showEmail: false, showExactLocation: false, isDemo: true,
     });
-    expect(created.createdByName).toBe('Demo Administrator');
+    expect(created.createdByName).toBe('Musoko team');
     expect(created.contact.phone).toBe('870-555-0111');
     expect(created.streetAddress).toBe('9 Demo Road 12');
     expect(db().farm_private_locations.some((l) => l.farmerProfileId === created.profile.id)).toBe(true);
@@ -117,7 +117,7 @@ describe('profiles started by an administrator (CONS-1, CONS-2, TRUST-1)', () =>
     const created = await gateway.createFarmForFarmer(admin, input);
     const after = await gateway.recordFarmConsent(admin, created.profile.id, consent);
     expect(after.profile).toMatchObject({ consentMethod: 'in_person', consentDate: '2026-11-10', consentRecordedBy: admin.userId, publicationStatus: 'draft' });
-    expect(after.consentRecordedByName).toBe('Demo Administrator');
+    expect(after.consentRecordedByName).toBe('Musoko team');
     expect(after.state).toBe('pending_review');
     expect(await gateway.getPublicFarmBySlug(created.profile.slug)).toBeNull();
     // Not overwritten.
@@ -224,7 +224,7 @@ describe('editing on a farmer’s behalf (CONS-3)', () => {
     const after = await gateway.recordFarmReview(admin, id, { method: 'by_phone', date: '2026-11-14' });
     expect(after.state).toBe('listed');
     expect(after.profile).toMatchObject({ farmerReviewedLatestChanges: true, reviewMethod: 'by_phone', reviewDate: '2026-11-14', reviewRecordedBy: admin.userId });
-    expect(after.reviewRecordedByName).toBe('Demo Administrator');
+    expect(after.reviewRecordedByName).toBe('Musoko team');
     expect((await failure(gateway.recordFarmReview(admin, id, consent))).detail.fields).toEqual({ form: 'nothing_to_review' });
   });
 
@@ -252,7 +252,7 @@ describe('claims (TRUST-1, TRUST-2)', () => {
       status: 'verified',
       verification: { evidenceChecked: 'SNAP/EBT authorisation letter sighted by an administrator.', verifiedOn: '2026-11-12', verifiedBy: admin.userId },
     });
-    expect(row.verifiedByName).toBe('Demo Administrator');
+    expect(row.verifiedByName).toBe('Musoko team');
 
     const publicFarm = (await gateway.getPublicFarmBySlug('cypress-knee-gardens'))!;
     expect(publicFarm.claims.find((c) => c.id === claimId)).toMatchObject({ status: 'verified', verifiedOn: '2026-11-12' });
@@ -318,10 +318,12 @@ describe('moderation', () => {
     expect((await gateway.listPublicPickupLocations()).some((l) => l.id === place.id)).toBe(false);
   });
 
-  it('refuses what does not exist and anything but hide or show', async () => {
+  it('refuses what does not exist and anything but hide, show or remove', async () => {
     const { gateway } = setup();
     expect((await failure(gateway.setModeration(admin, { kind: 'product', id: 'nope', status: 'hidden' }))).code).toBe('not_found');
-    expect((await failure(gateway.setModeration(admin, { kind: 'product', id: 'prod-001', status: 'removed' as 'hidden' }))).code).toBe('invalid');
+    expect((await failure(gateway.setModeration(admin, { kind: 'product', id: 'prod-001', status: 'deleted' as 'hidden' }))).code).toBe('invalid');
+    await gateway.setModeration(admin, { kind: 'product', id: 'prod-001', status: 'removed' });
+    expect((await gateway.listPublicProducts()).some((p) => p.id === 'prod-001')).toBe(false);
   });
 });
 

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { copy } from '@/content/copy';
 import { MetaLine } from '@/design-system/primitives';
 import type { AdminFarmRow } from '@/domain/admin';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 
 /** One profile in a list: its name, where it stands, who started it. No phone, email or address. */
@@ -20,7 +19,6 @@ export function FarmRow({ row, showConsent }: { row: AdminFarmRow; showConsent?:
           <span>{words.startedBy[row.createdByRole]}</span>
           <span>{words.registrations.added(formatDate(row.createdAt))}</span>
           <span>{copy.admin.farms.listings(row.listingCount)}</span>
-          {row.isDemo ? <DemoMark /> : null}
         </MetaLine>
         {showConsent ? (
           <p className="admin-note">

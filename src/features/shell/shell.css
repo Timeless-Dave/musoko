@@ -342,7 +342,7 @@
     position: sticky;
     top: var(--header-h);
     align-self: start;
-    height: calc(100dvh - var(--header-h) - var(--demo-strip-h, 0px));
+    height: calc(100dvh - var(--header-h));
     overflow-y: auto;
     padding: var(--space-4) var(--space-3) var(--space-8);
     border-right: var(--rule-width) solid var(--rule);
