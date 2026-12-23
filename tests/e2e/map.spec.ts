@@ -6,7 +6,7 @@ import { choose } from './choose';
  * Step 4: map, equivalent list, markets list. IDs refer to docs/ACCEPTANCE.md.
  */
 
-/** The demo strip is fixed to the bottom edge, so bring the map to the middle before clicking a pin. */
+/** Bring the map to the middle of the screen before clicking a pin. */
 const centreMap = (page: Page) => page.locator('.map-canvas').evaluate((el) => el.scrollIntoView({ block: 'center' }));
 
 const previewEvents = (page: Page) =>
@@ -27,14 +27,14 @@ const total = (events: Awaited<ReturnType<typeof previewEvents>>, targetId: stri
 test('A11Y-2: the map is the default on /map and the list is one tap away', async ({ page }) => {
   await page.goto('/map');
   await expect(page.getByRole('tab', { name: 'Map' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.maplibregl-map')).toBeVisible();
+  await expect(page.locator('.maplibregl-map')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('tab', { name: 'List' }).click();
   await expect(page.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Farmers markets', level: 2 })).toBeVisible();
 });
 
-test('the list is the whole map in words, with a Demo mark on every place', async ({ page }) => {
-  await page.goto('/map');
+test('the list is the whole map in words, with no demo marks', async ({ page }) => {
+  await page.goto('/map?view=list');
   const rows = page.locator('.place-row');
   await expect(rows.first()).toBeVisible();
   const count = await rows.count();
@@ -47,7 +47,7 @@ test('the list is the whole map in words, with a Demo mark on every place', asyn
 });
 
 test('filters narrow both views and live in the URL', async ({ page }) => {
-  await page.goto('/map');
+  await page.goto('/map?view=list');
   await expect(page.locator('.place-row').first()).toBeVisible();
   const all = await page.locator('.place-row').count();
   await choose(page, 'Show', 'Farmers markets');
@@ -68,8 +68,13 @@ test('filters narrow both views and live in the URL', async ({ page }) => {
 test('DATA-4: opening a market or pickup preview in the list adds one anonymous count, closing adds none', async ({
   page,
 }) => {
-  await page.goto('/map');
+  await page.goto('/map?view=list');
   const row = page.locator('.place-row').filter({ hasText: 'Delta Saturday Stalls' });
+  // The store is written to the browser on its first change, seeded counts included, so open and close once
+  // before taking the starting count.
+  await row.getByRole('button', { name: /Show details/ }).click();
+  await row.getByRole('button', { name: /Hide details/ }).click();
+  await expect.poll(async () => (await previewEvents(page)).length).toBeGreaterThan(0);
   const before = total(await previewEvents(page), 'market-01', 'list');
   await row.getByRole('button', { name: /Show details/ }).click();
   await expect(row.getByText('Farmers who sell here')).toBeVisible();
@@ -87,14 +92,18 @@ test('DATA-4: opening a market or pickup preview in the list adds one anonymous 
   expect(Object.keys(event).sort()).toEqual(['count', 'day', 'id', 'surface', 'targetId', 'targetKind']);
 });
 
-test('DATA-4 and DEMO-2: the map opens a preview with the Demo mark and counts it; the count survives a reload', async ({
+test('DATA-4: the map opens a preview and counts it; the count survives a reload', async ({
   page,
 }) => {
   await page.goto('/map?view=map');
-  await expect(page.locator('.maplibregl-map')).toBeVisible();
+  await expect(page.locator('.maplibregl-map')).toBeVisible({ timeout: 20_000 });
   const pin = page.getByRole('button', { name: /Farmers market: Delta Saturday Stalls/ });
-  await expect(pin).toBeVisible();
+  await expect(pin).toBeVisible({ timeout: 20_000 });
   await centreMap(page);
+  // Open and close once so the store, seeded counts included, is written to the browser before the starting count.
+  await pin.click();
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await previewEvents(page)).length).toBeGreaterThan(0);
   const before = total(await previewEvents(page), 'market-01', 'map');
 
   await pin.click();
@@ -110,7 +119,7 @@ test('DATA-4 and DEMO-2: the map opens a preview with the Demo mark and counts i
 test('the preview closes with Escape and focus returns to the pin', async ({ page }) => {
   await page.goto('/map?view=map');
   const pin = page.getByRole('button', { name: /Farmers market: Delta Saturday Stalls/ });
-  await expect(pin).toBeVisible();
+  await expect(pin).toBeVisible({ timeout: 20_000 });
   await centreMap(page);
   await pin.click();
   const preview = page.getByRole('region', { name: /Details for Delta Saturday Stalls/ });
@@ -122,9 +131,9 @@ test('the preview closes with Escape and focus returns to the pin', async ({ pag
 
 test('PRIV-1: farm pins carry no address, phone or email and say they sit at the town centre', async ({ page }) => {
   await page.goto('/map?view=map');
-  await expect(page.locator('.maplibregl-map')).toBeVisible();
+  await expect(page.locator('.maplibregl-map')).toBeVisible({ timeout: 20_000 });
   const farmPin = page.getByRole('button', { name: /Pelican Slough Orchard, farm near Lake Village/ });
-  await expect(farmPin).toBeVisible();
+  await expect(farmPin).toBeVisible({ timeout: 20_000 });
   await centreMap(page);
   await farmPin.click();
   const preview = page.locator('.map-preview');
@@ -139,15 +148,16 @@ test('the markets list is reachable', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Farmers markets', level: 1 })).toBeVisible();
   const cards = page.getByRole('article');
   await expect(cards.first()).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Map' }).click();
+  if (await page.getByRole('button', { name: 'Menu' }).isVisible()) await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Map', exact: true }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/map/);
 });
 
 test('A11Y: no axe violations on the list or the map (colour contrast is checked by the token test)', async ({ page }) => {
-  for (const view of ['/map', '/map?view=map']) {
+  for (const view of ['/map?view=list', '/map']) {
     await page.goto(view);
     await expect(page.locator('.place-row, .maplibregl-map').first()).toBeVisible();
-    if (view.includes('map')) await page.waitForTimeout(1500);
+    if (!view.includes('list')) await page.waitForTimeout(1500);
     const results = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }

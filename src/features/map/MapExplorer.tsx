@@ -177,7 +177,7 @@ export function MapExplorer() {
           ) : null}
         </div>
 
-        <Tabs value={state.view} onValueChange={(view) => void setState({ view: view === 'map' ? 'map' : null })}>
+        <Tabs value={state.view} onValueChange={(view) => void setState({ view: view === 'list' ? 'list' : null })}>
           <TabsList aria-label={copy.map.viewLabel}>
             <TabsTrigger value="list">{copy.map.viewList}</TabsTrigger>
             <TabsTrigger value="map">{copy.map.viewMap}</TabsTrigger>
