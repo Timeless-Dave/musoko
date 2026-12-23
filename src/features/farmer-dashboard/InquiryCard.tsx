@@ -5,7 +5,6 @@ import { copy } from '@/content/copy';
 import { Button, Dialog, Field, MetaLine } from '@/design-system/primitives';
 import { canReply, outcomePromptDue, OUTCOME_KINDS, type InquiryRecord } from '@/domain/inquiry';
 import type { OutcomeKind, ReplyKind, Settings } from '@/domain/types';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 import { fieldWords, failureWords } from './errors';
 import { unitCount } from './format';
@@ -21,7 +20,6 @@ const words = copy.dashboard.inquiries;
 export function InquiryCard({
   record,
   farmPhone,
-  isDemo,
   now,
   settings,
   onActed,
@@ -29,7 +27,6 @@ export function InquiryCard({
   record: InquiryRecord;
   /** The farmer's own phone, or null when none is on file. */
   farmPhone: string | null;
-  isDemo: boolean;
   now: Date;
   settings: Pick<Settings, 'outcomePromptDays'>;
   /** Called once a reply or an answer is saved, so a list can keep this card in view. */
@@ -122,7 +119,6 @@ export function InquiryCard({
         <span>
           {words.sent} {formatDate(inquiry.createdAt)}
         </span>
-        {isDemo ? <DemoMark /> : null}
       </MetaLine>
       {buyer ? <p>{channelLine}</p> : <p className="dash-note">{channelLine}</p>}
       {buyer?.message ? <p className="inquiry-card__quote">“{buyer.message}”</p> : null}

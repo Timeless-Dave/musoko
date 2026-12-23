@@ -7,7 +7,9 @@ import type { Actor, RetentionRunResult } from '@/data/ports';
 import type { ConsentRecordInput, ModerationInput, RetentionSettingsInput } from '@/domain/admin';
 import type { VerifyClaimInput } from '@/domain/claims';
 import type { FarmProfileInput } from '@/domain/farmer';
-import type { ClaimId, FarmerProfileId } from '@/domain/types';
+import type { AccountStatusInput } from '@/domain/accounts';
+import type { TicketResponseInput } from '@/domain/support';
+import type { ClaimId, FarmerProfileId, TicketId, UserId } from '@/domain/types';
 import { useActor } from '@/features/auth';
 
 /**
@@ -67,6 +69,23 @@ export function useRetentionView() {
   const actor = useAdminActor();
   return useQuery({ queryKey: [...scope(actor), 'retention'], queryFn: () => services.gateway.getRetentionView(actor!), enabled: actor !== null });
 }
+export function useAdminTickets() {
+  const actor = useAdminActor();
+  return useQuery({ queryKey: [...scope(actor), 'tickets'], queryFn: () => services.gateway.listTicketsForAdmin(actor!), enabled: actor !== null });
+}
+export function useAdminTicket(ticketId: TicketId) {
+  const actor = useAdminActor();
+  return useQuery({
+    queryKey: [...scope(actor), 'ticket', ticketId],
+    queryFn: () => services.gateway.getTicketForAdmin(actor!, ticketId),
+    enabled: actor !== null,
+    retry: false,
+  });
+}
+export function usePeople() {
+  const actor = useAdminActor();
+  return useQuery({ queryKey: [...scope(actor), 'people'], queryFn: () => services.gateway.listPeopleForAdmin(actor!), enabled: actor !== null });
+}
 export const useSettings = () => useQuery({ queryKey: ['public', 'settings'], queryFn: () => services.gateway.getSettings() });
 
 function useWrite<TInput, TResult>(run: (actor: Actor, input: TInput) => Promise<TResult>) {
@@ -101,5 +120,9 @@ export const useVerifyClaim = () =>
   useWrite((a, input: { claimId: ClaimId; values: VerifyClaimInput }) => g().verifyClaim(a, input.claimId, input.values));
 export const useRemoveVerification = () => useWrite((a, claimId: ClaimId) => g().removeClaimVerification(a, claimId));
 export const useSetModeration = () => useWrite((a, input: ModerationInput) => g().setModeration(a, input));
+export const useRespondToTicket = () =>
+  useWrite((a, input: { ticketId: TicketId; response: TicketResponseInput }) => g().respondToTicket(a, input.ticketId, input.response));
+export const useSetAccountStatus = () =>
+  useWrite((a, input: { userId: UserId; change: AccountStatusInput }) => g().setAccountStatus(a, input.userId, input.change));
 export const useUpdateRetention = () => useWrite((a, input: RetentionSettingsInput) => g().updateRetentionSettings(a, input));
 export const useRunRetention = () => useWrite<void, RetentionRunResult>((a) => g().runRetention(a));

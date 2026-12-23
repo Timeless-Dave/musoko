@@ -51,7 +51,8 @@ export const MODERATION_KINDS = ['product', 'market', 'pickup_location'] as cons
 export const moderationSchema = z.object({
   kind: z.enum(MODERATION_KINDS),
   id: z.string().min(1),
-  status: z.enum(['visible', 'hidden']),
+  /** `removed` takes the item off the site for good; an administrator can still put it back. */
+  status: z.enum(['visible', 'hidden', 'removed']),
 });
 export type ModerationInput = z.input<typeof moderationSchema>;
 

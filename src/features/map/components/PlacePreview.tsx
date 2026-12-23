@@ -6,7 +6,6 @@ import { ArrowSquareOut } from '@phosphor-icons/react/ssr';
 import { copy } from '@/content/copy';
 import { MetaLine } from '@/design-system/primitives';
 import { scheduleDays, scheduleLines } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import type { FarmPlace, MarketPlace, PickupPlace, Place } from '../places';
 
 function FarmBlock({ place, showName }: { place: FarmPlace; showName: boolean }) {
@@ -15,7 +14,6 @@ function FarmBlock({ place, showName }: { place: FarmPlace; showName: boolean })
       <MetaLine>
         <span>{copy.map.kinds.farm}</span>
         <span>{place.town}</span>
-        {place.isDemo ? <DemoMark /> : null}
       </MetaLine>
       <p className="place-preview__name">
         <Link href={`/farmers/${place.slug}`}>{showName ? place.name : copy.map.openProfile}</Link>
@@ -32,7 +30,6 @@ function MarketBlock({ place }: { place: MarketPlace }) {
       <MetaLine>
         <span>{copy.map.kinds.market}</span>
         <span>{place.town}</span>
-        {place.isDemo ? <DemoMark /> : null}
       </MetaLine>
       <p className="place-preview__when">{scheduleLines(market.schedule).join(', ')}</p>
       <p>
@@ -66,7 +63,6 @@ function PickupBlock({ place }: { place: PickupPlace }) {
       <MetaLine>
         <span>{copy.map.kinds.pickup}</span>
         <span>{place.town}</span>
-        {place.isDemo ? <DemoMark /> : null}
       </MetaLine>
       <p>{place.description}</p>
       {place.farms.length ? (
@@ -85,6 +81,9 @@ function PickupBlock({ place }: { place: PickupPlace }) {
         </>
       ) : null}
       <p>{copy.map.arrangePickup}</p>
+      <p className="place-preview__links">
+        <Link href={`/pickup/${place.slug}`}>{copy.map.openPickupPage}</Link>
+      </p>
     </div>
   );
 }

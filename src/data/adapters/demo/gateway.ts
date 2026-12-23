@@ -12,6 +12,7 @@ import { createDemoAdmin } from './admin';
 import { createDemoFarmer } from './farmer';
 import { createDemoInquiries } from './inquiries';
 import { createDemoInstitutions } from './institutions';
+import { createDemoSupport } from './support';
 import type { DemoRuntime } from './store';
 
 // Public reads go only through buildPublicCatalogue. This file never reads the
@@ -26,6 +27,7 @@ export function createDemoGateway(
   const farmer = createDemoFarmer(runtime);
   const admin = createDemoAdmin(runtime, inquiries.runJobs);
   const institutions = createDemoInstitutions(runtime, notifications);
+  const support = createDemoSupport(runtime);
   async function catalogue(): Promise<PublicCatalogue> {
     await runtime.ready();
     const { db } = runtime.read();
@@ -41,6 +43,7 @@ export function createDemoGateway(
     ...farmer,
     ...admin,
     ...institutions,
+    ...support,
     async getSettings() {
       await runtime.ready();
       return copyOf(runtime.read().db.settings);

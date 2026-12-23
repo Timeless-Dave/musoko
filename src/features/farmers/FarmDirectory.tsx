@@ -1,11 +1,16 @@
 'use client';
 
-import { useMemo } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import { copy } from '@/content/copy';
 import { EmptyState, PageHeader } from '@/design-system/patterns';
 import { Section } from '@/design-system/primitives';
 import { FarmCard, useDirectoryFarms, useMilesFrom, usePublicFarms, usePublicProducts, useSelectedCommunity } from '@/features/catalogue';
 import { DirectoryCard } from './Directory';
+
+/** Lower-case and strip accents, so "helena" finds "Helena-West Helena". */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function FarmDirectory() {
   const { community } = useSelectedCommunity();
@@ -13,27 +18,73 @@ export function FarmDirectory() {
   const { data: farms } = usePublicFarms();
   const { data: products } = usePublicProducts();
   const { data: directory } = useDirectoryFarms();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') ?? '');
+  const terms = useMemo(() => fold(q).split(/\s+/).filter(Boolean), [q]);
+  const hit = (fields: string[]) => {
+    const hay = fold(fields.join(' '));
+    return terms.every((t) => hay.includes(t));
+  };
+  // Keep the search in the address, so back and reload return to the same list.
+  const setQuery = (next: string) => {
+    setQ(next);
+    const sp = new URLSearchParams(params.toString());
+    if (next.trim()) sp.set('q', next);
+    else sp.delete('q');
+    router.replace(sp.size ? `${pathname}?${sp}` : pathname, { scroll: false });
+  };
   const listed = useMemo(
-    () => [...(directory ?? [])].sort((a, b) => (milesFrom(a.communityId) ?? Number.MAX_SAFE_INTEGER) - (milesFrom(b.communityId) ?? Number.MAX_SAFE_INTEGER) || a.farmName.localeCompare(b.farmName)),
-    [directory, milesFrom],
+    () => [...(directory ?? [])].filter((f) => hit([f.farmName, f.town, f.county, ...f.offers])).sort((a, b) => (milesFrom(a.communityId) ?? Number.MAX_SAFE_INTEGER) - (milesFrom(b.communityId) ?? Number.MAX_SAFE_INTEGER) || a.farmName.localeCompare(b.farmName)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `hit` only reads `terms`
+    [directory, milesFrom, terms],
   );
 
   const sorted = useMemo(
     () =>
-      [...(farms ?? [])].sort(
+      [...(farms ?? [])]
+        .filter((f) =>
+          hit([
+            f.farmName,
+            f.location.town,
+            ...(products ?? []).filter((p) => p.farm.id === f.id).flatMap((p) => [p.title, p.productType.name]),
+          ]),
+        )
+        .sort(
         (a, b) =>
           (milesFrom(a.location.communityId) ?? Number.MAX_SAFE_INTEGER) -
             (milesFrom(b.location.communityId) ?? Number.MAX_SAFE_INTEGER) || a.farmName.localeCompare(b.farmName),
       ),
-    [farms, milesFrom],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `hit` only reads `terms`
+    [farms, products, milesFrom, terms],
   );
 
   return (
     <>
     <Section pad="tight">
       <PageHeader title={copy.farms.title} lead={copy.farms.lead} />
+      <div className="pickup-tools">
+        <label className="pickup-search">
+          <span className="visually-hidden">{copy.farms.searchLabel}</span>
+          <MagnifyingGlass size={18} aria-hidden="true" className="pickup-search__icon" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={copy.farms.searchPlaceholder}
+            maxLength={60}
+            autoComplete="off"
+          />
+        </label>
+      </div>
+      {terms.length && farms ? (
+        <p className="pickup-count" role="status">
+          {copy.farms.results(sorted.length + listed.length, q.trim())}
+        </p>
+      ) : null}
       {farms && sorted.length === 0 ? (
-        <EmptyState sentence={copy.farms.none} />
+        <EmptyState sentence={terms.length ? copy.farms.noneFor(q.trim()) : copy.farms.none} />
       ) : (
         <ul className="farm-grid">
           {sorted.map((farm) => (

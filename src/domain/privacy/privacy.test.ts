@@ -73,7 +73,7 @@ const market: FarmersMarket = {
 };
 const pickup: PickupLocation = {
   id: asId<PickupLocationId>('pl1'), slug: 'pl', name: 'Church lot', communityId: community, town: 'Helena',
-  point: { lat: 2, lng: 2 }, description: '', moderationStatus: 'visible', isDemo: true,
+  point: { lat: 2, lng: 2 }, description: '', moderationStatus: 'visible', isDemo: true, isConfirmed: false,
 };
 const marketOption: FarmerPickupOption = {
   id: asId<FarmerPickupOptionId>('o1'), farmerProfileId: asId<FarmerProfileId>('f1'), kind: 'farmers_market',
@@ -102,6 +102,11 @@ function db(): Database {
     communities: [],
     users: [],
     user_roles: [],
+    account_profiles: [],
+    user_credentials: [],
+    support_tickets: [],
+    ticket_messages: [],
+    inbox_messages: [],
     farmer_profiles: [
       profile('1'),
       profile('2', { publicationStatus: 'draft', consentMethod: null, consentDate: null, consentRecordedBy: null }),

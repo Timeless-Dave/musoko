@@ -117,9 +117,10 @@ describe('schemas', () => {
     expect(consentRecordSchema.safeParse({ method: 'farmer_signed_in', date: '2026-11-10' }).success).toBe(false);
     expect(consentRecordSchema.safeParse({ method: 'in_person', date: '10/11/2026' }).success).toBe(false);
   });
-  it('moderation can hide or show, not delete', () => {
+  it('moderation can hide, show or remove, and nothing else', () => {
     expect(moderationSchema.safeParse({ kind: 'product', id: 'p1', status: 'hidden' }).success).toBe(true);
-    expect(moderationSchema.safeParse({ kind: 'product', id: 'p1', status: 'removed' }).success).toBe(false);
+    expect(moderationSchema.safeParse({ kind: 'product', id: 'p1', status: 'removed' }).success).toBe(true);
+    expect(moderationSchema.safeParse({ kind: 'product', id: 'p1', status: 'deleted' }).success).toBe(false);
   });
   it('retention settings stay in a sane range', () => {
     expect(retentionSettingsSchema.safeParse({ searchEventRetentionDays: 90, buyerContactRetentionDays: 30, minimumSampleSize: 5 }).success).toBe(true);

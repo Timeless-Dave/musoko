@@ -19,7 +19,7 @@
   padding-inline: var(--gutter);
 }
 
-/* ---- Section and watermark ---- */
+/* ---- Section ---- */
 .section {
   position: relative;
   isolation: isolate;
@@ -37,27 +37,6 @@
   padding-block: 0;
 }
 
-.watermark {
-  position: fixed;
-  inset: -20vmax;
-  z-index: var(--z-watermark);
-  display: grid;
-  place-items: center;
-  transform: rotate(-8deg);
-  pointer-events: none;
-  user-select: none;
-  overflow: hidden;
-}
-.watermark__word {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-size: var(--text-watermark);
-  line-height: var(--leading-watermark);
-  letter-spacing: var(--tracking-m);
-  white-space: nowrap;
-  color: var(--watermark-ink);
-  text-transform: uppercase;
-}
 
 /* ---- Button ---- */
 .btn {

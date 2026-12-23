@@ -3,19 +3,17 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { copy } from '@/content/copy';
-import { services } from '@/data';
 import { EmptyState, PhotoFrame } from '@/design-system/patterns';
 import { Button, MetaLine, Section } from '@/design-system/primitives';
 import type { OwnFarm } from '@/domain/farmer';
 import { useSession } from '@/features/auth';
-import { DemoMark } from '@/features/demo';
 import { useMounted } from '@/lib/useMounted';
 import { failureWords } from './errors';
 import { useApproveProfile, useConfirmReview, useNow, useOwnFarm, useOwnListings, useSetPublication } from './hooks';
 
 /**
  * Wraps every dashboard page. Only a signed-in farmer gets past it; anyone else
- * is told what this area is for and, in the demo, how to look around as a farmer.
+ * is told what this area is for, and offered the sign-in or the farm form.
  */
 export function DashboardShell({ children }: { children: ReactNode }) {
   const mounted = useMounted();
@@ -38,9 +36,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <p id="dash-guard" className="dash-note">
                 {copy.dashboard.notFarmerBody}
               </p>
-              {services.mode === 'demo' ? <p className="dash-note">{copy.dashboard.notFarmerDemo}</p> : null}
               <div className="dash-form__actions">
-                <Button href="/join">{copy.dashboard.join}</Button>
+                {session ? (
+                  <Button href="/join">{copy.dashboard.join}</Button>
+                ) : (
+                  <>
+                    <Button href="/login?next=%2Fdashboard">{copy.auth.signIn}</Button>
+                    <Button href="/signup?next=%2Fjoin" variant="secondary">
+                      {copy.dashboard.join}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           }
@@ -108,7 +114,6 @@ function FarmHead({ farm }: { farm: OwnFarm }) {
               {copy.dashboard.today.publicPage}
             </Link>
           ) : null}
-          {farm.profile.isDemo ? <DemoMark /> : null}
         </MetaLine>
       </div>
     </div>

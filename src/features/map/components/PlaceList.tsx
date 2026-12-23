@@ -4,7 +4,6 @@ import { useId, useState } from 'react';
 import { copy } from '@/content/copy';
 import { Button, MetaLine, VisuallyHidden } from '@/design-system/primitives';
 import { scheduleLines } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import type { Place, PlaceKind } from '../places';
 import { PlacePreview } from './PlacePreview';
 
@@ -32,7 +31,6 @@ function PlaceRow({
           <MetaLine>
             <span>{place.town}</span>
             {away ? <span>{away}</span> : null}
-            {place.isDemo ? <DemoMark /> : null}
           </MetaLine>
         </div>
         <Button

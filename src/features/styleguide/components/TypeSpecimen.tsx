@@ -1,5 +1,4 @@
 import { MetaLine } from '@/design-system/primitives';
-import { DemoMark } from '@/features/demo';
 import { Specimen } from './Spread';
 
 const SIZES = [
@@ -32,7 +31,6 @@ export function TypeSpecimen() {
         <div className="type-row">
           <MetaLine>
             {'Updated 3 days ago'}
-            <DemoMark />
           </MetaLine>
           <p className="meta type-row__token">meta · 400</p>
         </div>

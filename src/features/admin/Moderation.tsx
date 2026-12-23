@@ -1,22 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { copy } from '@/content/copy';
 import { EmptyState } from '@/design-system/patterns';
-import { Button, Field, MetaLine } from '@/design-system/primitives';
+import { Button, Dialog, Field, MetaLine } from '@/design-system/primitives';
 import type { ModerationItem } from '@/domain/admin';
-import { DemoMark } from '@/features/demo';
 import { failureWords } from './errors';
 import { useModerationItems, useSetModeration } from './hooks';
 
 const words = copy.admin.moderation;
 
-/** Hide a listing, farmers market or pickup point from buyers, or show it again. Nothing is deleted. */
+/** Hide, remove, or show again a listing, farmers market or pickup point. Nothing is deleted. */
 export function ModerationPage() {
+  const params = useSearchParams();
   const { data: items, isPending } = useModerationItems();
   const set = useSetModeration();
-  const [find, setFind] = useState('');
+  const [find, setFind] = useState(params.get('find') ?? '');
+  const [removing, setRemoving] = useState<ModerationItem | null>(null);
+  const cancelRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   if (isPending || !items) return <p role="status">{copy.admin.loading}</p>;
@@ -25,6 +28,19 @@ export function ModerationPage() {
   const shown = term
     ? items.filter((i) => [i.title, i.farmName ?? '', i.town, words.kinds[i.kind]].some((text) => text.toLowerCase().includes(term)))
     : items;
+
+  async function remove(item: ModerationItem) {
+    setFailed(null);
+    setMessage(null);
+    try {
+      await set.mutateAsync({ kind: item.kind, id: item.id, status: 'removed' });
+      setMessage(words.removed(item.title));
+      setRemoving(null);
+    } catch (error) {
+      setFailed(failureWords(error));
+      setRemoving(null);
+    }
+  }
 
   async function flip(item: ModerationItem) {
     setFailed(null);
@@ -65,8 +81,7 @@ export function ModerationPage() {
                   <span>{words.kinds[item.kind]}</span>
                   {item.farmName ? <span>{item.farmName}</span> : null}
                   <span>{item.town}</span>
-                  <span>{item.status === 'visible' ? words.visibleWord : words.hiddenWord}</span>
-                  {item.isDemo ? <DemoMark /> : null}
+                  <span>{item.status === 'visible' ? words.visibleWord : item.status === 'removed' ? words.removedWord : words.hiddenWord}</span>
                 </MetaLine>
               </div>
               <div className="admin-row__actions">
@@ -78,6 +93,11 @@ export function ModerationPage() {
                 >
                   {item.status === 'visible' ? words.hide : words.show}
                 </Button>
+                {item.status !== 'removed' ? (
+                  <Button variant="link" aria-label={words.removeLabel(item.title)} onClick={() => setRemoving(item)}>
+                    {words.remove}
+                  </Button>
+                ) : null}
               </div>
             </li>
           ))}
@@ -86,6 +106,26 @@ export function ModerationPage() {
       <div className="admin-links">
         <Link href="/admin/farms">{copy.admin.nav.farms}</Link>
       </div>
+      <Dialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open && !set.isPending) setRemoving(null);
+        }}
+        title={removing ? words.removeTitle(removing.title) : ''}
+        description={words.removeBody}
+        closeLabel={copy.common.close}
+        initialFocusRef={cancelRef}
+        actions={
+          <>
+            <Button loading={set.isPending} loadingLabel={copy.common.saving} onClick={() => removing && void remove(removing)}>
+              {words.remove}
+            </Button>
+            <Button variant="secondary" ref={cancelRef} onClick={() => setRemoving(null)}>
+              {copy.common.cancel}
+            </Button>
+          </>
+        }
+      />
     </section>
   );
 }

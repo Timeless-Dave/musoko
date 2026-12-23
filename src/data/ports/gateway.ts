@@ -19,6 +19,7 @@ import type { AdminGateway } from './admin';
 import type { FarmerGateway } from './farmer';
 import type { InquiryGateway } from './inquiries';
 import type { InstitutionGateway } from './institutions';
+import type { SupportGateway } from './support';
 
 export interface PreviewOpenInput {
   targetKind: PreviewEvent['targetKind'];
@@ -31,7 +32,7 @@ export interface PreviewOpenInput {
  * Public methods return projection types or reference rows only. Privileged
  * methods take the acting user and check the role before returning anything.
  */
-export interface DataGateway extends InquiryGateway, FarmerGateway, AdminGateway, InstitutionGateway {
+export interface DataGateway extends InquiryGateway, FarmerGateway, AdminGateway, InstitutionGateway, SupportGateway {
   // ----- public -----
   getSettings(): Promise<Settings>;
   listRegions(): Promise<Region[]>;

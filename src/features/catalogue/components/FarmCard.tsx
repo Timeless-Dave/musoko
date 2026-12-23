@@ -5,7 +5,6 @@ import { copy } from '@/content/copy';
 import { PhotoCycle } from '@/design-system/patterns';
 import { MetaLine } from '@/design-system/primitives';
 import type { PublicFarm } from '@/domain/types';
-import { DemoMark } from '@/features/demo';
 import { recordPreviewOpen } from '../recordPreview';
 
 /**
@@ -55,7 +54,6 @@ export function FarmCard({
         <MetaLine>
           <span>{farm.farmerName}</span>
           <span>{copy.claims.listed}</span>
-          {farm.isDemo ? <DemoMark /> : null}
         </MetaLine>
       </div>
     </article>

@@ -106,11 +106,17 @@ export function createDemoFarmer(runtime: DemoRuntime): FarmerGateway {
 
   return {
     // ---------------------------------------------------------------- registration
-    async registerFarmer(input) {
+    async registerFarmer(input, actor) {
       await runtime.ready();
       const values = must(parseRegistration(input), 'The registration is not complete.');
       const now = runtime.clock.now();
-      const userId = asId<UserId>(newId('user'));
+      // A signed-in account becomes the farmer's; without one (tests only) a new account is made.
+      const existing = actor ? runtime.read().db.users.find((u) => u.id === actor.userId) : undefined;
+      if (actor && !existing) throw new GatewayError('forbidden', 'Sign in before registering a farm.');
+      if (actor && runtime.read().db.farmer_profiles.some((f) => f.userId === actor.userId)) {
+        throw new GatewayError('invalid', 'This account already has a farm.');
+      }
+      const userId = existing ? existing.id : asId<UserId>(newId('user'));
       const profileId = asId<FarmerProfileId>(newId('farm'));
 
       await runtime.commit((state) => {
@@ -126,10 +132,18 @@ export function createDemoFarmer(runtime: DemoRuntime): FarmerGateway {
           isDemo: true,
           exactPoint: street ? demoExactPoint(community.centre, street) : null,
         });
+        const nowIso = now.toISOString();
         const db: Database = {
           ...state.db,
-          users: [...state.db.users, built.user],
-          user_roles: [...state.db.user_roles, built.role],
+          users: existing ? state.db.users : [...state.db.users, built.user],
+          user_roles: [...state.db.user_roles.filter((r) => !(r.userId === userId && r.role === 'buyer')), built.role],
+          account_profiles: state.db.account_profiles.some((a) => a.userId === userId)
+            ? state.db.account_profiles.map((a) =>
+                a.userId === userId
+                  ? { ...a, accountType: 'farmer' as const, businessKind: null, organizationName: null, onboardedAt: a.onboardedAt ?? nowIso }
+                  : a,
+              )
+            : state.db.account_profiles,
           farmer_profiles: [...state.db.farmer_profiles, built.profile],
           farm_public_locations: [...state.db.farm_public_locations, built.publicLocation],
           farm_private_locations: built.privateLocation
@@ -138,7 +152,7 @@ export function createDemoFarmer(runtime: DemoRuntime): FarmerGateway {
           farmer_private_contacts: [...state.db.farmer_private_contacts, built.contact],
         };
         // The browser is now signed in as the new farmer, so the dashboard opens on their own farm.
-        return { ...state, db, session: { role: 'farmer', farmerUserId: userId } };
+        return { ...state, db, session: { userId } };
       });
       return { farmerProfileId: profileId, userId };
     },

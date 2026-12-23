@@ -10,3 +10,6 @@ export { ClaimsPage } from './Claims';
 export { ModerationPage } from './Moderation';
 export { MetricsPage } from './Metrics';
 export { RetentionPage } from './Retention';
+export { SupportQueuePage } from './SupportQueue';
+export { SupportTicketPage } from './SupportTicket';
+export { PeoplePage } from './People';

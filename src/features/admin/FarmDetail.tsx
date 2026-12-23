@@ -10,7 +10,6 @@ import { ADMIN_CONSENT_METHODS } from '@/domain/consent';
 import type { AdminFarm } from '@/domain/admin';
 import type { ConsentMethod, FarmerProfileId } from '@/domain/types';
 import { useSession } from '@/features/auth';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 import { EditFarmDetails } from './FarmEditor';
 import { failureWords, fieldWords } from './errors';
@@ -49,7 +48,6 @@ export function FarmDetailPage() {
           <span>{farm.town}</span>
           <span>{copy.admin.state[farm.state]}</span>
           <span>{copy.admin.farms.listings(farm.listingCount)}</span>
-          {farm.profile.isDemo ? <DemoMark /> : null}
         </MetaLine>
         <StandsPanel farm={farm} />
       </section>

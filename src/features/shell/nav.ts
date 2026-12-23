@@ -56,7 +56,6 @@ export const SIDEBAR: readonly { label?: string; items: readonly NavItem[] }[] =
     items: [
       { href: '/join', label: copy.shell.join, icon: 'join' },
       { href: '/dashboard', label: copy.shell.dashboard, icon: 'dashboard' },
-      { href: '/admin', label: copy.shell.admin, icon: 'admin' },
     ],
   },
 ];

@@ -51,7 +51,7 @@ import { buildProducts } from './products';
 import { buildRegions } from './regions';
 import { buildUsers } from './users';
 
-export { DEMO_ACCOUNTS } from './users';
+export { DEMO_ACCOUNTS, LOCAL_SIGN_INS } from './users';
 
 /** Pure and deterministic for a given `now`. */
 export function buildSeed(now: Date, settings: Settings): Database {
@@ -68,6 +68,11 @@ export function buildSeed(now: Date, settings: Settings): Database {
     communities: buildCommunities(),
     users: users.users,
     user_roles: users.roles,
+    account_profiles: users.accounts,
+    user_credentials: users.credentials,
+    support_tickets: [],
+    ticket_messages: [],
+    inbox_messages: [],
     farmer_profiles: farms.profiles,
     farm_public_locations: farms.publicLocations,
     farm_private_locations: farms.privateLocations,

@@ -18,7 +18,6 @@ import {
   TabsTrigger,
   Tag,
 } from '@/design-system/primitives';
-import { DemoMark } from '@/features/demo';
 import { sg } from '../copy';
 import { Specimen } from './Spread';
 
@@ -229,13 +228,11 @@ export function PrimitivesSpecimen() {
           <MetaLine>
             {'About 20 lb'}
             {'Updated 3 days ago'}
-            <DemoMark />
           </MetaLine>
           <MetaLine>
             {'Pick up Saturday at the Cherry Street market in Helena-West Helena'}
             {'Updated 3 days ago'}
             {'Farmer-reported'}
-            <DemoMark />
           </MetaLine>
         </div>
       </Specimen>

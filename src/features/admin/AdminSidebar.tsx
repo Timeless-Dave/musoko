@@ -7,25 +7,30 @@ import {
   ChartLineUp,
   ChatsCircle,
   Database,
+  Lifebuoy,
   Prohibit,
   SealCheck,
   SquaresFour,
   UserPlus,
   UsersThree,
+  UserList,
 } from '@phosphor-icons/react';
 import { copy } from '@/content/copy';
 import { claimsToCheck } from '@/domain/claims';
 import { registrationQueue } from '@/domain/admin';
+import { needsTeam } from '@/domain/support';
 import { isNavActive, NavIcon, SIDEBAR } from '@/features/shell';
-import { useAdminClaims, useAdminFarms, useAdminInquiries } from './hooks';
+import { useAdminClaims, useAdminFarms, useAdminInquiries, useAdminTickets } from './hooks';
 
 const WORK = [
   { href: '/admin', label: copy.admin.nav.overview, icon: SquaresFour },
+  { href: '/admin/support', label: copy.admin.nav.support, icon: Lifebuoy, countKey: 'support' as const },
   { href: '/admin/registrations', label: copy.admin.nav.registrations, icon: UserPlus, countKey: 'registrations' as const },
   { href: '/admin/farms', label: copy.admin.nav.farms, icon: UsersThree },
   { href: '/admin/inquiries', label: copy.admin.nav.inquiries, icon: ChatsCircle, countKey: 'inquiries' as const },
   { href: '/admin/claims', label: copy.admin.nav.claims, icon: SealCheck, countKey: 'claims' as const },
   { href: '/admin/moderation', label: copy.admin.nav.moderation, icon: Prohibit },
+  { href: '/admin/people', label: copy.admin.nav.people, icon: UserList },
   { href: '/admin/metrics', label: copy.admin.nav.metrics, icon: ChartLineUp },
   { href: '/admin/data', label: copy.admin.nav.data, icon: Database },
 ] as const;
@@ -38,7 +43,9 @@ function useAdminCounts() {
   const { data: farms } = useAdminFarms();
   const { data: inquiries } = useAdminInquiries();
   const { data: claims } = useAdminClaims();
+  const { data: tickets } = useAdminTickets();
   return {
+    support: tickets ? needsTeam(tickets.map((r) => r.ticket)).length : 0,
     registrations: farms ? registrationQueue(farms).length : 0,
     inquiries: (inquiries ?? []).filter((r) => r.inquiry.status === 'awaiting_response').length,
     claims: claims ? claimsToCheck(claims.map((r) => r.claim)).length : 0,
@@ -152,7 +159,7 @@ export function AdminAside() {
   return (
     <aside className="app-sidebar role-sidebar">
       <nav className="side-nav" aria-label={copy.admin.nav.label}>
-        <Suspense fallback={<WorkLinks pathname={null} counts={{ registrations: 0, inquiries: 0, claims: 0 }} />}>
+        <Suspense fallback={<WorkLinks pathname={null} counts={{ support: 0, registrations: 0, inquiries: 0, claims: 0 }} />}>
           <AsideCurrent />
         </Suspense>
       </nav>

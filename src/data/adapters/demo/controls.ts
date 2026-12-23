@@ -1,5 +1,6 @@
 import type { Database, TableName } from '@/domain/types';
 import type { DemoControls } from '../../ports/demo';
+import { DEMO_ACCOUNTS } from '../../seed';
 import { sessionFor } from './auth';
 import type { DemoRuntime } from './store';
 
@@ -8,8 +9,10 @@ export function createDemoControls(runtime: DemoRuntime, runJobs: DemoControls['
     ready: () => runtime.ready(),
     reset: () => runtime.reset(),
     async switchRole(role) {
-      await runtime.commit((s) => ({ ...s, session: { ...s.session, role } }));
-      return sessionFor(runtime.read());
+      await runtime.commit((s) => ({ ...s, session: { userId: DEMO_ACCOUNTS[role].userId } }));
+      const session = sessionFor(runtime.read());
+      if (!session) throw new Error(`The seeded ${role} account cannot sign in.`);
+      return session;
     },
     async getTableCounts() {
       await runtime.ready();

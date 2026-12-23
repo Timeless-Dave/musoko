@@ -53,8 +53,8 @@ Every buyer-facing screen answers, within seconds: what fresh food is near me, h
 
 ## Always
 
-- `Section` for every page section, so the demo watermark and tone work.
-- The Demo mark in the meta line of every farm, product and market.
+- `Section` for every page section, so the tone works.
+- No demo watermark, demo strip or Demo mark (owner decision, 2026-12-13: the site is presented as production).
 - Radius: 12px on photographs and panels, 8px on fields and chips, fully rounded on the primary button and search field. Hairline rules and space before shadows.
 - Sentence case. Plain words. A choice before a typed answer.
 - Labels above fields, always visible.
@@ -66,7 +66,6 @@ Every buyer-facing screen answers, within seconds: what fresh food is near me, h
 ## Signature pieces, do not reinvent
 
 - **Theme peel:** `src/design-system/theme/`. DESIGN.md section 4.
-- **Demo watermark and strip:** `src/features/demo/` and the `Section` primitive. DESIGN.md section 5.
 - **Product card anatomy:** DESIGN.md section 8.
 
 ## Self-review before handing over

@@ -12,6 +12,7 @@ export interface DemoControls {
   /** Resolves once the store is hydrated or seeded. */
   ready(): Promise<void>;
   reset(): Promise<void>;
+  /** Tests only: signs in as the seeded account for a role. No screen offers this. */
   switchRole(role: UserRole): Promise<Session>;
   getTableCounts(): Promise<Record<TableName, number>>;
   getNotice(): Promise<DemoNotice | null>;

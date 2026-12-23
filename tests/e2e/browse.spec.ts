@@ -27,14 +27,11 @@ test('homepage answers what, how much and where without a click', async ({ page 
   await expect(first).toContainText(/Pick up|Farmer delivers/);
 });
 
-test('DEMO-2: every product, farm and market card carries the Demo mark', async ({ page }) => {
+test('product, farm and market cards carry no demo mark', async ({ page }) => {
   for (const path of ['/food?status=all', '/farmers', '/farmers-markets']) {
     await page.goto(path);
-    const cards = page.getByRole('article');
-    await expect(cards.first()).toBeVisible();
-    const count = await cards.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) await expect(cards.nth(i)).toContainText('Demo');
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page.locator('.demo-mark')).toHaveCount(0);
   }
 });
 

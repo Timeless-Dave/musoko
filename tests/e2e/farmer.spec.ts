@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { choose } from './choose';
+import { signIn, signUp, switchRole } from './session';
 
 /**
  * Step 6: farmer registration and dashboard. IDs refer to docs/ACCEPTANCE.md.
- * Below 1200px the role switcher sits in the "Demo settings" sheet, so the
- * helpers open it first when the button is there.
+ * Each role is opened by signing in as its seeded account (tests/e2e/session.ts).
  */
 
 interface Stored {
@@ -25,24 +25,6 @@ interface Stored {
 }
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('musoko.demo.v1')!).state as Stored);
 
-async function openSettings(page: Page) {
-  const button = page.getByRole('button', { name: 'Demo settings' });
-  if (await button.isVisible()) {
-    await button.click();
-    await expect(page.getByRole('dialog', { name: 'Demo settings' })).toBeVisible();
-  }
-}
-async function switchRole(page: Page, role: 'Buyer' | 'Farmer' | 'Administrator') {
-  await openSettings(page);
-  const radio = page.getByRole('radio', { name: role });
-  await page.locator('label', { has: radio }).click();
-  await expect(radio).toBeChecked();
-  const dialog = page.getByRole('dialog', { name: 'Demo settings' });
-  if (await dialog.isVisible()) {
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-  }
-}
 /** Opens a dashboard page as the demo farmer. */
 async function asFarmer(page: Page, path = '/dashboard') {
   await page.goto(path);
@@ -60,10 +42,10 @@ async function openInquiry(page: Page, who: string, about: string) {
 const listing = (page: Page, title: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 const check = async (page: Page) => expect((await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze()).violations).toEqual([]);
 
-test('only a farmer gets into the dashboard, and the demo says how to look around as one', async ({ page }) => {
+test('only a farmer gets into the dashboard, and someone signed out is offered the sign-in', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page.getByText('This area is for farmers.')).toBeVisible();
-  await expect(page.getByText('choose “Farmer” under “Viewing as”')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join as a farmer' }).first()).toBeVisible();
   await switchRole(page, 'Farmer');
   await expect(page.getByRole('heading', { level: 1, name: 'Cypress Knee Gardens' })).toBeVisible();
@@ -419,14 +401,18 @@ test('the farmer’s numbers show their own figures and the plain note', async (
 
 test('CONS-2, TRUST-1, MODE-1: a farmer registers, becomes a draft awaiting review, and nothing is public', async ({ page }) => {
   test.slow();
-  await page.goto('/join');
+  await signUp(page, { name: 'Ada Marsh', email: 'ada@example.org', type: 'farmer' });
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Put my farm on Musoko' }).click();
+  await expect(page).toHaveURL(/\/join$/);
   await expect(page.getByRole('heading', { name: /Step 1 of 2/ })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Enter your farm’s name.')).toBeVisible();
   await expect(page.getByText('Choose your town.')).toBeVisible();
 
   await page.getByLabel('Farm name').fill('Cypress Row Farm');
-  await page.getByLabel('Your name').fill('Ada Marsh');
+  // Role queries skip the hidden sign-up form Next keeps from the previous page.
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Ada Marsh');
   await choose(page, 'Nearest town', 'Pine Bluff');
   await page.getByLabel('What do you grow or make?').fill('Greens and eggs.');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -465,12 +451,12 @@ test('CONS-2, TRUST-1, MODE-1: a farmer registers, becomes a draft awaiting revi
   await page.goto('/farmers');
   await expect(page.getByText('Cypress Row Farm')).toHaveCount(0);
 
-  // MODE-1: reload, role switch away and back, and the new farmer is still there.
+  // MODE-1: reload, another account signs in and out, and the new farmer is still there.
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { level: 1, name: 'Cypress Row Farm' })).toBeVisible();
   await switchRole(page, 'Buyer');
   await expect(page.getByText('This area is for farmers.')).toBeVisible();
-  await switchRole(page, 'Farmer');
+  await signIn(page, 'ada@example.org', 'a long passphrase');
   await expect(page.getByRole('heading', { level: 1, name: 'Cypress Row Farm' })).toBeVisible();
 
   // The new farmer can add a listing, which stays private with the profile.
@@ -487,8 +473,10 @@ test('CONS-2, TRUST-1, MODE-1: a farmer registers, becomes a draft awaiting revi
 
 test('A11Y-1: the farmer pages have no accessibility violations', async ({ page }) => {
   test.slow();
-  await page.goto('/join');
-  await check(page);
+  for (const path of ['/login', '/signup']) {
+    await page.goto(path);
+    await check(page);
+  }
   await asFarmer(page, '/dashboard');
   await check(page);
   for (const path of ['/dashboard/listings', '/dashboard/listings/new', '/dashboard/inquiries', '/dashboard/profile', '/dashboard/privacy', '/dashboard/numbers']) {

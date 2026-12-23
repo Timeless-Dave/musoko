@@ -6,7 +6,6 @@ import { EmptyState } from '@/design-system/patterns';
 import { Button, ChoiceGroup, MetaLine } from '@/design-system/primitives';
 import { awaitingResponseRows } from '@/domain/admin';
 import type { InquiryRecord } from '@/domain/inquiry';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 import { useAdminInquiries, useNow, useSettings } from './hooks';
 
@@ -106,7 +105,6 @@ function InquiryRow({
             {words.sent} {formatDate(inquiry.createdAt)}
           </span>
           {waitingHours !== null ? <span>{words.waiting(words.hours(waitingHours))}</span> : null}
-          <DemoMark />
         </MetaLine>
         {channel ? <p>{channel}</p> : <p className="admin-note">{words.contactDeletedNote}</p>}
         {buyer?.message ? <p className="admin-quote">“{buyer.message}”</p> : null}

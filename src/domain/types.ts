@@ -40,6 +40,102 @@ export type UserRole = 'farmer' | 'buyer' | 'administrator';
 export interface User { id: UserId; displayName: string; createdAt: IsoDateTime }
 export interface UserRoleAssignment { userId: UserId; role: UserRole }
 
+// ---------- accounts ----------
+export type TicketId = Brand<string, 'TicketId'>;
+export type TicketMessageId = Brand<string, 'TicketMessageId'>;
+export type InboxMessageId = Brand<string, 'InboxMessageId'>;
+
+/** What a person told us at onboarding. Individuals and businesses both buy; a farmer sells. */
+export type AccountType = 'individual' | 'business' | 'farmer' | 'administrator';
+/** `suspended` cannot sign in and can be restored; `removed` is the same, kept for the record. */
+export type AccountStatus = 'active' | 'suspended' | 'removed';
+
+/** Who a person is on Musoko. Never public: no public method reads this table. */
+export interface AccountProfile {
+  userId: UserId;
+  /** Null until onboarding is finished. */
+  accountType: AccountType | null;
+  /** Businesses only: hospital, school, restaurant and so on. */
+  businessKind: InstitutionKind | null;
+  organizationName: string | null;
+  communityId: CommunityId | null;
+  status: AccountStatus;
+  /** Why an administrator suspended or removed the account. Shown to the person. */
+  statusReason: string | null;
+  statusChangedAt: IsoDateTime | null;
+  onboardedAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+}
+
+/**
+ * Sign-in details. Private: only the auth adapter reads it. In live mode Supabase
+ * Auth owns this and the table does not exist; the local adapter keeps a
+ * salted PBKDF2 hash, never the password.
+ */
+export interface UserCredential {
+  userId: UserId;
+  email: string;
+  passwordHash: string;
+  salt: string;
+  lastSignInAt: IsoDateTime | null;
+}
+
+// ---------- support ----------
+export type TicketCategory = 'listing' | 'farmer' | 'buyer' | 'inquiry' | 'account' | 'website' | 'other';
+export type TicketStatus = 'open' | 'in_progress' | 'waiting_on_you' | 'resolved' | 'closed';
+export type TicketPriority = 'normal' | 'urgent';
+
+/** What a report is about, when it is about one thing on the site. */
+export interface TicketSubject {
+  kind: 'farm' | 'product' | 'market' | 'pickup_location';
+  id: string;
+  /** The name shown when the report was made, kept in case the thing is later removed. */
+  label: string;
+}
+
+export interface SupportTicket {
+  id: TicketId;
+  /** Short reference a person can quote, like MSK-1042. */
+  reference: string;
+  userId: UserId;
+  category: TicketCategory;
+  title: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  about: TicketSubject | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  resolvedAt: IsoDateTime | null;
+}
+
+export interface TicketMessage {
+  id: TicketMessageId;
+  ticketId: TicketId;
+  authorId: UserId;
+  /** The person who reported, or Musoko's team. Names of administrators are not shown to the reporter. */
+  from: 'reporter' | 'musoko';
+  body: string;
+  /** Set when this entry changed the status. The body may then be empty. */
+  statusChange: TicketStatus | null;
+  createdAt: IsoDateTime;
+}
+
+/** One line in a person's inbox. The words come from copy at display time; this holds the facts. */
+export type InboxKind = 'welcome' | 'ticket_received' | 'ticket_reply' | 'ticket_status' | 'account_status';
+export interface InboxMessage {
+  id: InboxMessageId;
+  userId: UserId;
+  kind: InboxKind;
+  ticketId: TicketId | null;
+  ticketReference: string | null;
+  ticketTitle: string | null;
+  status: TicketStatus | AccountStatus | null;
+  /** The first words of a reply, for the inbox line. */
+  excerpt: string | null;
+  createdAt: IsoDateTime;
+  readAt: IsoDateTime | null;
+}
+
 // ---------- farmers ----------
 export type PublicationStatus = 'draft' | 'published' | 'unpublished';
 export type RegistrationStatus = 'pending_review' | 'approved' | 'rejected';
@@ -161,6 +257,8 @@ export interface FarmerMarketLink { farmerProfileId: FarmerProfileId; marketId: 
 export interface PickupLocation {
   id: PickupLocationId; slug: string; name: string; communityId: CommunityId; town: string;
   point: Coordinates; description: string; moderationStatus: ModerationStatus; isDemo: boolean;
+  /** Musoko has confirmed this spot with the people who run it. A real place, not demo data. */
+  isConfirmed: boolean;
 }
 export type PickupOptionKind = 'pickup_location' | 'farmers_market' | 'own_delivery';
 export interface FarmerPickupOption {
@@ -333,6 +431,11 @@ export interface Database {
   communities: Community[];
   users: User[];
   user_roles: UserRoleAssignment[];
+  account_profiles: AccountProfile[];
+  user_credentials: UserCredential[];
+  support_tickets: SupportTicket[];
+  ticket_messages: TicketMessage[];
+  inbox_messages: InboxMessage[];
   farmer_profiles: FarmerProfile[];
   farm_public_locations: FarmPublicLocation[];
   farm_private_locations: FarmPrivateLocation[];
@@ -415,7 +518,7 @@ export interface PublicMarket {
 }
 export interface PublicPickupLocation {
   id: PickupLocationId; slug: string; name: string; communityId: CommunityId; town: string;
-  point: Coordinates; description: string; isDemo: boolean;
+  point: Coordinates; description: string; isDemo: boolean; isConfirmed: boolean;
 }
 export interface PublicInstitutionNeed {
   id: InstitutionNeedId; institutionId: InstitutionId;

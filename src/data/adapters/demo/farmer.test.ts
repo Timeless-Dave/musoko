@@ -63,14 +63,18 @@ describe('registering (CONS-2, TRUST-1, MODE-1)', () => {
     expect(session.user.displayName).toBe('Ada Marsh');
   });
 
-  it('keeps the new farmer when the role is switched away and back, and the demo farmer after a reset', async () => {
+  it('attaches the farm to the signed-in account, which becomes a farmer, and a reset signs that account out', async () => {
     const { services } = setup();
-    const receipt = await services.gateway.registerFarmer(registration);
-    await services.demo!.switchRole('buyer');
-    expect((await services.auth.getSession())!.role).toBe('buyer');
-    await services.demo!.switchRole('farmer');
-    expect((await services.auth.getSession())!.farmerProfileId).toBe(receipt.farmerProfileId);
+    const session = await services.auth.signUp({ displayName: 'Ada Marsh', email: 'ada@example.org', password: 'long-enough' });
+    expect(session).toMatchObject({ role: 'buyer', onboarded: false });
+    const actor = { role: session.role, farmerProfileId: null, userId: session.user.id };
+    const receipt = await services.gateway.registerFarmer(registration, actor);
+    expect(receipt.userId).toBe(session.user.id);
+    expect(await services.auth.getSession()).toMatchObject({ role: 'farmer', farmerProfileId: receipt.farmerProfileId, accountType: 'farmer', onboarded: true });
+    await expect(services.gateway.registerFarmer(registration, { ...actor, role: 'farmer' })).rejects.toMatchObject({ code: 'invalid' });
     await services.demo!.reset();
+    expect(await services.auth.getSession()).toBeNull();
+    await services.demo!.switchRole('farmer');
     expect((await services.auth.getSession())!.farmerProfileId).toBe(DEMO_ACCOUNTS.farmer.farmerProfileId);
   });
 

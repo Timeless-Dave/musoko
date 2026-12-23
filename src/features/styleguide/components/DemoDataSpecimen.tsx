@@ -10,7 +10,6 @@ import { copy } from '@/content/copy';
 import { Button, MetaLine, StatusMark } from '@/design-system/primitives';
 import { EmptyState, SkeletonBar, SkeletonRegion } from '@/design-system/patterns';
 import { useActor, useSession } from '@/features/auth';
-import { DemoMark, ResetDemoData } from '@/features/demo';
 import { useMounted } from '@/lib/useMounted';
 import { formatDate, formatListingPrice, formatUnitPrice } from '@/lib/format';
 
@@ -67,7 +66,6 @@ function Listing({ product, enabled }: { product: PublicProduct; enabled: boolea
           {availability.lastConfirmedAt
             ? `${copy.listing.lastConfirmed} ${formatDate(availability.lastConfirmedAt)}`
             : copy.listing.neverConfirmed}
-          <DemoMark />
         </MetaLine>
         {confirmed ? (
           <p className="listing__confirmed" role="status">
@@ -123,7 +121,7 @@ function DemoData() {
 
   if (failed) {
     return (
-      <EmptyState sentence="The demo data could not be read." action={<ResetDemoData variant="secondary" />} />
+      <EmptyState sentence="The stored data could not be read." />
     );
   }
 
@@ -165,7 +163,7 @@ function DemoData() {
               ))}
             </ul>
           ) : (
-            <EmptyState sentence="The demo farmer has no listings." action={<ResetDemoData variant="secondary" />} />
+            <EmptyState sentence="The seeded farmer has no listings." />
           )
         ) : (
           <SkeletonRegion as="ul" className="listings" loadingLabel={copy.common.loading}>

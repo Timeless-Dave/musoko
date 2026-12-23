@@ -7,7 +7,6 @@ import { EmptyState } from '@/design-system/patterns';
 import { Button, MetaLine, Section } from '@/design-system/primitives';
 import type { BuyerInquiryView } from '@/domain/inquiry';
 import { ProductCard, unitPlural } from '@/features/catalogue';
-import { DemoMark } from '@/features/demo';
 import { formatDate } from '@/lib/format';
 import { useMounted } from '@/lib/useMounted';
 import { useBuyerInquiry } from './hooks';
@@ -83,7 +82,6 @@ function StatusBody({ view, sent, token }: { view: BuyerInquiryView; sent: boole
           <span>
             {copy.inquiry.askedSent} {formatDate(view.createdAt)}
           </span>
-          {view.isDemo ? <DemoMark /> : null}
         </MetaLine>
         {sent ? <p className="inquiry-status__lead">{copy.inquiry.sentLead}</p> : null}
       </Section>

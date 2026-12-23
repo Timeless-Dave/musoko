@@ -4,7 +4,6 @@ import { Button } from '@/design-system/primitives';
 import { themeScript } from '@/design-system/theme';
 import { copy } from '@/content/copy';
 import { AssistantFab } from '@/features/assistant';
-import { DemoStrip, WelcomeDialog } from '@/features/demo';
 import { SiteFooter, SiteHeader } from '@/features/shell';
 import { Providers } from './providers';
 import './globals.css';
@@ -38,9 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <SiteFooter />
-          <DemoStrip />
           <AssistantFab />
-          <WelcomeDialog />
         </Providers>
       </body>
     </html>
