@@ -391,3 +391,13 @@ describe('SEED-15 real farms and markets', () => {
     expect(new Set(db.directory_farms.map((f) => f.slug)).size).toBe(db.directory_farms.length);
   });
 });
+
+describe('demo sample sign-ins', () => {
+  it('the sign-in page lists exactly the seeded accounts', async () => {
+    const { LOCAL_SIGN_INS } = await import('./users');
+    const { copy } = await import('@/content/copy');
+    const shown = copy.demoMode.signIns.map((s) => `${s.email}/${s.password}`).sort();
+    const seeded = LOCAL_SIGN_INS.map((s) => `${s.email}/${s.password}`).sort();
+    expect(shown).toEqual(seeded);
+  });
+});

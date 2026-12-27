@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { copy } from '@/content/copy';
 import { safeNextPath } from '@/domain/accounts';
-import { services } from '@/data';
 import { Button, Field } from '@/design-system/primitives';
+import { AccountsNote } from './AccountsNote';
 import { AuthFrame } from './AuthFrame';
 import { accountFailure, accountFieldWords } from './errors';
 import { useSignUp } from './hooks/useAuthActions';
@@ -80,7 +80,7 @@ export function SignUpPage() {
       <p className="auth-switch">
         {copy.auth.haveAccount} <Link href={signInHref}>{copy.auth.signIn}</Link>
       </p>
-      {services.mode === 'demo' ? <p className="auth-note">{copy.auth.localNote}</p> : null}
+      <AccountsNote />
     </AuthFrame>
   );
 }

@@ -4,7 +4,7 @@ import { Button } from '@/design-system/primitives';
 import { themeScript } from '@/design-system/theme';
 import { copy } from '@/content/copy';
 import { AssistantFab } from '@/features/assistant';
-import { SiteFooter, SiteHeader } from '@/features/shell';
+import { DemoBar, SiteFooter, SiteHeader } from '@/features/shell';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -31,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Button href="#main" className="skip-link">
             {copy.common.skip}
           </Button>
+          <DemoBar />
           <SiteHeader />
           <main id="main" tabIndex={-1}>
             <div className="scroll-sentinel" data-scroll-sentinel aria-hidden="true" />

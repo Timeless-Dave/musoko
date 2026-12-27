@@ -1,106 +1,91 @@
 import type { Services } from '../../ports';
+import type { DataGateway } from '../../ports/gateway';
 import { GatewayError } from '../../ports/errors';
-
-const NOT_BUILT = 'Live mode is not built yet. Unset NEXT_PUBLIC_DATA_MODE to run the demo.';
+import { createLiveAccounts } from './account';
+import { createLiveAuth } from './auth';
+import { createLiveCatalogue } from './catalogue';
 
 /**
- * Live stub. Every method rejects with a named error. From the step that builds
- * this, the Supabase client may be reached only through `await import()` inside
- * a method, so it never enters the demo bundle. No secret may be read here: this
- * file is importable from the client bundle.
+ * Supabase. Built so far: sign-in, sign-up, onboarding, the person's own
+ * account, reports and inbox, and every public catalogue read. Everything else
+ * rejects with `not_implemented` and a plain sentence until its step is built.
+ *
+ * Only the publishable key is used here; row-level security decides what each
+ * person can read or write. This file is importable from the client bundle and
+ * must never read a secret.
  */
-const reject = (): Promise<never> => Promise.reject(new GatewayError('not_configured', NOT_BUILT));
+const notYet = (): Promise<never> =>
+  Promise.reject(new GatewayError('not_implemented', 'This part of Musoko is not on the live service yet.'));
 
 export function createLiveServices(): Services {
+  const clock = { now: () => new Date() };
+  const gateway: DataGateway = {
+    ...createLiveCatalogue(clock.now),
+    ...createLiveAccounts(),
+      listPublicInstitutions: notYet,
+      registerInstitution: notYet,
+      getOwnInstitution: notYet,
+      updateOwnInstitution: notYet,
+      addInstitutionNeed: notYet,
+      removeInstitutionNeed: notYet,
+      submitBulkRequest: notYet,
+      getFarmerPlanning: notYet,
+      recordSearch: notYet,
+      recordPreviewOpen: notYet,
+      farmerConfirmAvailability: notYet,
+      submitInquiry: notYet,
+      getBuyerInquiry: notYet,
+      listInquiriesForActor: notYet,
+      replyToInquiry: notYet,
+      recordInquiryOutcome: notYet,
+      fileInquiry: notYet,
+      registerFarmer: notYet,
+      getOwnFarm: notYet,
+      updateOwnProfile: notYet,
+      updateOwnPrivacy: notYet,
+      setOwnClaims: notYet,
+      setOwnPickupOptions: notYet,
+      setOwnPublication: notYet,
+      approveOwnProfile: notYet,
+      confirmOwnReview: notYet,
+      listOwnListings: notYet,
+      createListing: notYet,
+      updateListing: notYet,
+      removeListing: notYet,
+      farmerSetAvailability: notYet,
+      getFarmerNumbers: notYet,
+      listFarmsForAdmin: notYet,
+      getFarmForAdmin: notYet,
+      createFarmForFarmer: notYet,
+      updateFarmAsAdmin: notYet,
+      recordFarmConsent: notYet,
+      recordFarmReview: notYet,
+      approveFarmRegistration: notYet,
+      declineFarmRegistration: notYet,
+      listClaimsForAdmin: notYet,
+      verifyClaim: notYet,
+      removeClaimVerification: notYet,
+      listModerationItems: notYet,
+      setModeration: notYet,
+      getPilotMetrics: notYet,
+      listNoResultSearches: notYet,
+      getRetentionView: notYet,
+      updateRetentionSettings: notYet,
+      runRetention: notYet,
+  };
   return {
     mode: 'live',
-    gateway: {
-      getSettings: reject,
-      listRegions: reject,
-      listCommunities: reject,
-      listProductTypes: reject,
-      listPublicFarms: reject,
-      getPublicFarmBySlug: reject,
-      listPublicProducts: reject,
-      listPublicMarkets: reject,
-      listPublicPickupLocations: reject,
-      listDirectoryFarms: reject,
-      getDirectoryFarmBySlug: reject,
-      listPublicInstitutions: reject,
-      registerInstitution: reject,
-      getOwnInstitution: reject,
-      updateOwnInstitution: reject,
-      addInstitutionNeed: reject,
-      removeInstitutionNeed: reject,
-      submitBulkRequest: reject,
-      getFarmerPlanning: reject,
-      recordSearch: reject,
-      recordPreviewOpen: reject,
-      farmerConfirmAvailability: reject,
-      submitInquiry: reject,
-      getBuyerInquiry: reject,
-      listInquiriesForActor: reject,
-      replyToInquiry: reject,
-      recordInquiryOutcome: reject,
-      fileInquiry: reject,
-      registerFarmer: reject,
-      getOwnFarm: reject,
-      updateOwnProfile: reject,
-      updateOwnPrivacy: reject,
-      setOwnClaims: reject,
-      setOwnPickupOptions: reject,
-      setOwnPublication: reject,
-      approveOwnProfile: reject,
-      confirmOwnReview: reject,
-      listOwnListings: reject,
-      createListing: reject,
-      updateListing: reject,
-      removeListing: reject,
-      farmerSetAvailability: reject,
-      getFarmerNumbers: reject,
-      listFarmsForAdmin: reject,
-      getFarmForAdmin: reject,
-      createFarmForFarmer: reject,
-      updateFarmAsAdmin: reject,
-      recordFarmConsent: reject,
-      recordFarmReview: reject,
-      approveFarmRegistration: reject,
-      declineFarmRegistration: reject,
-      listClaimsForAdmin: reject,
-      verifyClaim: reject,
-      removeClaimVerification: reject,
-      listModerationItems: reject,
-      setModeration: reject,
-      getPilotMetrics: reject,
-      listNoResultSearches: reject,
-      getRetentionView: reject,
-      updateRetentionSettings: reject,
-      runRetention: reject,
-      getOwnAccount: reject,
-      completeOnboarding: reject,
-      updateOwnAccount: reject,
-      createTicket: reject,
-      listOwnTickets: reject,
-      getOwnTicket: reject,
-      replyToOwnTicket: reject,
-      listInbox: reject,
-      markInboxRead: reject,
-      listTicketsForAdmin: reject,
-      getTicketForAdmin: reject,
-      respondToTicket: reject,
-      listPeopleForAdmin: reject,
-      setAccountStatus: reject,
-    },
-    auth: { getSession: reject, signIn: reject, signUp: reject, signOut: reject, subscribe: () => () => undefined },
-    notifications: { send: reject },
+    gateway,
+    auth: createLiveAuth(),
+    notifications: { send: notYet },
     map: {
       styleUrl: 'https://tiles.openfreemap.org/styles/positron',
       attribution: 'OpenFreeMap, data from OpenStreetMap contributors',
       defaultCentre: { lat: 34.55, lng: -91.2 },
       defaultZoom: 8,
     },
-    images: { save: reject, remove: reject },
-    clock: { now: () => new Date() },
+    images: { save: notYet, remove: notYet },
+    clock,
     demo: null,
   };
 }

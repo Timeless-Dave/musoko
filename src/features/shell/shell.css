@@ -545,3 +545,34 @@
     gap: var(--space-12);
   }
 }
+
+/* Only inside /demo. One line above the header; nothing on cards. */
+.demo-bar {
+  background: var(--ground-sunk);
+  color: var(--ink);
+  box-shadow: inset 0 calc(-1 * var(--rule-width)) 0 var(--rule);
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+}
+.demo-bar__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--gutter);
+}
+.demo-bar__text {
+  flex: 1 1 18rem;
+}
+.demo-bar__leave {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}

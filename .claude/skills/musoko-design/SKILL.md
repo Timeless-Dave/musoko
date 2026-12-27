@@ -54,7 +54,7 @@ Every buyer-facing screen answers, within seconds: what fresh food is near me, h
 ## Always
 
 - `Section` for every page section, so the tone works.
-- No demo watermark, demo strip or Demo mark (owner decision, 2026-12-13: the site is presented as production).
+- No demo watermark, demo strip or Demo mark on the live site (owner decision, 2026-12-13). Inside `/demo` (owner decision, 2026-12-27) there is one slim bar above the header saying it is the demo, with a link to leave. Still no watermark and no per-card mark.
 - Radius: 12px on photographs and panels, 8px on fields and chips, fully rounded on the primary button and search field. Hairline rules and space before shadows.
 - Sentence case. Plain words. A choice before a typed answer.
 - Labels above fields, always visible.

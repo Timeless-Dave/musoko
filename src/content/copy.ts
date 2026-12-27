@@ -961,6 +961,7 @@ export const copy = {
     signedOut: 'You are signed out.',
     browseWithout: 'Keep browsing without an account',
     localNote: 'Accounts are kept in this browser until Musoko’s account service is switched on.',
+    demoNote: 'This is the demo: accounts are kept in this browser and never reach Musoko.',
     needSignIn: 'Sign in to continue',
     needSignInBody: 'This page belongs to your account. Sign in, or create an account, and you will come straight back here.',
     failed: 'That did not work. Try again.',
@@ -991,6 +992,8 @@ export const copy = {
     category_required: 'Choose what this is about.',
     ticket_closed: 'This report is closed. Open a new one if you need more help.',
     nothing_to_send: 'Write a reply, or change the status.',
+    check_email: 'We sent you an email. Open the link in it to finish creating your account, then sign in.',
+    too_many_tries: 'Too many tries in a short time. Wait a minute and try again.',
   },
   accountTypes: {
     individual: 'Individual',
@@ -1801,5 +1804,19 @@ export const copy = {
       { title: 'Honest about what is known', body: 'Availability shows when the farmer last confirmed it. Claims are the farmer’s own unless Musoko verified them, and say so.' },
     ],
   },
+  demoMode: {
+    bar: 'You are in the Musoko demo. Farms, prices and accounts here are sample data, kept in this browser.',
+    leave: 'Leave the demo',
+    open: 'Try the demo',
+    openNote: 'The same site with sample farms and accounts, kept in your browser.',
+    signInsTitle: 'Sample sign-ins',
+    signIns: [
+      { label: 'Farmer', email: 'farmer@musoko.local', password: 'musoko-farmer' },
+      { label: 'Buyer', email: 'buyer@musoko.local', password: 'musoko-buyer' },
+      { label: 'Business', email: 'business@musoko.local', password: 'musoko-business' },
+      { label: 'Musoko team', email: 'admin@musoko.local', password: 'musoko-admin' },
+    ],
+  },
+
   notFound: { title: 'This page is not here.', home: 'Go to the homepage' },
 } as const;

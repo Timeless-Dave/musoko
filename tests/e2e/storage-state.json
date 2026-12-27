@@ -1,5 +1,7 @@
 {
-  "cookies": [],
+  "cookies": [
+    { "name": "musoko_demo", "value": "1", "domain": "localhost", "path": "/", "expires": -1, "httpOnly": false, "secure": false, "sameSite": "Lax" }
+  ],
   "origins": [
     {
       "origin": "http://localhost:3100",
