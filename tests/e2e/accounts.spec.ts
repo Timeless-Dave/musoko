@@ -39,13 +39,13 @@ test('the theme survives a reload and is set before first paint', async ({ page 
 test('each seeded account lands in its own interface', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(ACCOUNTS.Administrator.email);
-  await page.getByLabel('Password').fill(ACCOUNTS.Administrator.password);
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNTS.Administrator.password);
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL(/\/admin$/);
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(ACCOUNTS.Business.email);
-  await page.getByLabel('Password').fill(ACCOUNTS.Business.password);
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNTS.Business.password);
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByText('Levee Street Kitchen')).toBeVisible();
@@ -54,7 +54,7 @@ test('each seeded account lands in its own interface', async ({ page }) => {
 test('a wrong password says so without saying whether the email exists', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill('nobody@example.org');
-  await page.getByLabel('Password').fill('whatever123');
+  await page.getByLabel('Password', { exact: true }).fill('whatever123');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page.getByText('The email or password is not right.')).toBeVisible();
 });
@@ -63,7 +63,7 @@ test('a page of the account sends a signed-out visitor to sign in, and back afte
   await page.goto('/account/support');
   await expect(page).toHaveURL(/\/login\?next=%2Faccount%2Fsupport/);
   await page.getByLabel('Email').fill(ACCOUNTS.Buyer.email);
-  await page.getByLabel('Password').fill(ACCOUNTS.Buyer.password);
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNTS.Buyer.password);
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL(/\/account\/support$/);
 });
@@ -130,7 +130,7 @@ test('an administrator pauses a person, who then cannot sign in, and restores th
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(ACCOUNTS.Buyer.email);
-  await page.getByLabel('Password').fill(ACCOUNTS.Buyer.password);
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNTS.Buyer.password);
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page.getByText(/This account is paused by Musoko/)).toBeVisible();
 
@@ -160,4 +160,21 @@ test('A11Y-1: sign-in, onboarding and account pages have no accessibility violat
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
     await check(page);
   }
+});
+
+test('the password field has an eye button that shows and hides what was typed', async ({ page }) => {
+  await page.goto('/login');
+  const password = page.getByLabel('Password', { exact: true });
+  await password.fill('a long passphrase');
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('a long passphrase');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  // Shown, then sent with Enter: it is hidden again first.
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await page.getByLabel('Email').fill('nobody@example.org');
+  await password.press('Enter');
+  await expect(password).toHaveAttribute('type', 'password');
 });

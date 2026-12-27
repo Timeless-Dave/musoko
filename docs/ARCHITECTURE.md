@@ -23,21 +23,27 @@ Status: agreed foundation, 2026-11-15. No application code exists yet. Build ste
 
 Pin versions to the latest stable release at scaffold time and record them in `package.json`. Do not copy version numbers from memory.
 
-## 2. The demo switch
+## 2. Live, demo and local (owner decision, 2026-12-27)
 
-One environment variable decides everything:
+There is no mode variable. `src/data/mode.ts` picks the data source once per page load:
 
-```
-NEXT_PUBLIC_DATA_MODE=demo | live      # default: demo
-```
+| Source | When | What runs |
+|---|---|---|
+| `live` | Supabase is configured (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | The Supabase adapter |
+| `demo` | The visitor opened `/demo` (sets the `musoko_demo` cookie; `/demo/leave` clears it) | The in-browser adapter, with one slim demo bar |
+| `local` | Nothing configured, for a clean checkout | The in-browser adapter, no bar |
 
-`src/config/env.ts` parses the environment with Zod and exports a typed `env`. If the variable is missing the app is in demo mode. If it is `live` and a required server secret is missing, the app fails at startup with a message naming the variable.
-
-`src/data/index.ts` is the only place that reads the mode. It exports one object, `services`, built from the ports:
+`src/config/env.ts` reads the two public values and fails at startup if only one of them is set. `src/data/index.ts` exports one object, `services`:
 
 ```ts
-export const services: Services = env.dataMode === 'live' ? createLiveServices() : createDemoServices();
+export const services: Services = dataSource === 'live' ? createLiveServices() : createDemoServices();
 ```
+
+The server never sees the visitor's cookie in that module, so anything that differs by source renders through `useDataSource()` (`src/features/shell`), which hydrates with the server's answer first. `/demo` and `/demo/leave` are route handlers that end in a full page load, so every screen switches together.
+
+The live adapter is built in slices. Built: sign-in, sign-up, onboarding, the person's own account, reports and inbox, and every public catalogue read. Every other method rejects with `not_implemented`. `src/proxy.ts` refreshes a signed-in person's Supabase session on page requests and does nothing for visitors without an auth cookie.
+
+The e2e suite runs on the demo (`tests/e2e/storage-state.json` carries the cookie). `tests/e2e/live.spec.ts` runs against a Supabase stack with `E2E_LIVE=1`.
 
 | Port | Demo adapter | Live adapter |
 |---|---|---|

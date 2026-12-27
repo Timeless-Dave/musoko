@@ -13,14 +13,14 @@ pnpm install
 pnpm dev
 ```
 
-The app starts at [http://localhost:3000](http://localhost:3000). It runs with no `.env` file and no external credentials: demo mode is the default. Every page carries a demo watermark and a demo strip. Every seeded farm, product and market shows a "Demo" mark.
+The app starts at [http://localhost:3000](http://localhost:3000). With no `.env` it runs on the in-browser sample data. With Supabase configured (see below) it runs live, and [`/demo`](http://localhost:3000/demo) switches a browser to the sample data with every flow the live site has.
 
 The demo strip has a role switcher (buyer, farmer, administrator) and a "Reset demo data" button. All changes (profile edits, listings, confirmations, registrations, inquiries, replies, outcomes, administrator actions) persist in `localStorage` under `musoko.demo.v1`, survive navigation, role switching and reload, and are wiped by "Reset demo data".
 
 ## Commands
 
 ```bash
-pnpm dev            # run in demo mode
+pnpm dev            # live when Supabase is configured, sample data otherwise
 pnpm build          # production build
 pnpm start          # serve the production build
 pnpm typecheck      # tsc --noEmit
@@ -68,24 +68,25 @@ data/adapters     →  data/ports, domain
 - One feature does not import another feature's internals.
 - ESLint (`no-restricted-imports` per folder) fails the build on a violation.
 
-The data switch is one environment variable (`NEXT_PUBLIC_DATA_MODE`, default `demo`), read once in `src/config/env.ts` and used in `src/data/index.ts` to pick the demo adapter or the Supabase adapter.
+There is no mode switch. Supabase is used when both public Supabase values are set; `/demo` switches one browser to the sample data. See `docs/ARCHITECTURE.md` section 2.
+
+Local Supabase: `pnpm supabase start` (ports 553xx), then `pnpm supabase db reset` to apply the migrations and the real-data seed (`pnpm seed:sql` regenerates `supabase/seed.sql`).
 
 ## Environment variables
 
-See [`.env.example`](.env.example). All are optional in demo mode.
+See [`.env.example`](.env.example). All are optional: with none set the site runs on sample data.
 
 | Variable | Scope | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_DATA_MODE` | client | `demo` (default) or `live`. Empty or absent means `demo`. |
-| `NEXT_PUBLIC_SUPABASE_URL` | client | Supabase project URL. Required when `NEXT_PUBLIC_DATA_MODE=live`. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client | Supabase anon key. Required when `NEXT_PUBLIC_DATA_MODE=live`. Protected by row-level security. |
-| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | Server actions and scheduled jobs. Never prefix with `NEXT_PUBLIC_`. Never import into client code. |
+| `NEXT_PUBLIC_SUPABASE_URL` | client | Supabase project URL. Set it together with the publishable key. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | client | Supabase publishable key (`sb_publishable_…`). Set it together with the URL. Protected by row-level security. |
+| `SUPABASE_SECRET_KEY` | **server only** | Supabase secret key (`sb_secret_…`). Server actions and scheduled jobs. Never prefix with `NEXT_PUBLIC_`. Never import into client code. |
 
 No secrets reach the browser. Only `NEXT_PUBLIC_*` values are inlined, and none of them is a secret.
 
 ## What remains to configure for production
 
-Demo mode is finished. Flipping `NEXT_PUBLIC_DATA_MODE` to `live` turns the Supabase adapter on, but a production launch still needs the following to be set up and signed off. Each line is work that is outside the code the agents built.
+Setting the two Supabase values turns the Supabase adapter on, but a production launch still needs the following to be set up and signed off. Each line is work that is outside the code the agents built.
 
 ### Supabase (database, auth, storage)
 
@@ -94,7 +95,7 @@ Demo mode is finished. Flipping `NEXT_PUBLIC_DATA_MODE` to `live` turns the Supa
 - Load the seed, or an empty start: `supabase/seed.sql` is generated from `src/data/seed` and is suitable for staging only.
 - Review row-level security on every table. The brief's privacy rule is that exact coordinates, street addresses, and farmer phone and email live in separate private tables (`farm_private_locations`, `farmer_private_contacts`, `inquiry_buyer_contacts`); these tables must be unreachable by the `anon` key, and readable only by the owning farmer, the writing buyer, and administrators.
 - Decide the Storage bucket for farm and product photos; set its CORS and public-read policy.
-- Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the production environment.
+- Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` in the production environment.
 
 ### SMS and email provider (required)
 

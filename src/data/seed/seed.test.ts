@@ -114,8 +114,9 @@ describe('seed integrity', () => {
   it('puts no exact point on a community centre, and keeps it 3 to 12 km out', () => {
     for (const loc of db.farm_private_locations) {
       const centre = db.farm_public_locations.find((l) => l.farmerProfileId === loc.farmerProfileId)!.coarsePoint;
+      expect(loc.exactPoint).not.toBeNull();
       expect(loc.exactPoint).not.toEqual(centre);
-      const d = km(centre, loc.exactPoint);
+      const d = km(centre, loc.exactPoint!);
       expect(d).toBeGreaterThanOrEqual(3);
       expect(d).toBeLessThanOrEqual(12);
     }
@@ -389,5 +390,15 @@ describe('SEED-15 real farms and markets', () => {
       expect(text, f.farmName).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
     }
     expect(new Set(db.directory_farms.map((f) => f.slug)).size).toBe(db.directory_farms.length);
+  });
+});
+
+describe('demo sample sign-ins', () => {
+  it('the sign-in page lists exactly the seeded accounts', async () => {
+    const { LOCAL_SIGN_INS } = await import('./users');
+    const { copy } = await import('@/content/copy');
+    const shown = copy.demoMode.signIns.map((s) => `${s.email}/${s.password}`).sort();
+    const seeded = LOCAL_SIGN_INS.map((s) => `${s.email}/${s.password}`).sort();
+    expect(shown).toEqual(seeded);
   });
 });

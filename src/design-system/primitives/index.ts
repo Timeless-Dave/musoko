@@ -1,5 +1,5 @@
 export { Button, type ButtonProps } from './Button';
-export { Field, FieldFrame } from './Field';
+export { Field, FieldFrame, PasswordField } from './Field';
 export { Select } from './Select';
 export { Listbox, type ListOption } from './Listbox';
 export { ChoiceGroup, type Choice } from './ChoiceGroup';

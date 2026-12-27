@@ -324,3 +324,26 @@ describe('findPrivateLeaks', () => {
     expect(findPrivateLeaks(a, db())).toEqual([]);
   });
 });
+
+describe('an address with no map point yet', () => {
+  it('keeps the public pin at the town centre even with exact location switched on', async () => {
+    const { toPublicFarm } = await import('./index');
+    const { buildSeed } = await import('@/data/seed');
+    const { defaultSettings } = await import('@/config/settings');
+    const db = buildSeed(new Date('2026-12-27T12:00:00Z'), defaultSettings);
+    const profile = { ...db.farmer_profiles.find((f) => f.id === 'farm-01')!, showExactLocation: true };
+    const publicLocation = db.farm_public_locations.find((l) => l.farmerProfileId === profile.id)!;
+    const farm = toPublicFarm({
+      profile,
+      publicLocation,
+      privateLocation: { farmerProfileId: profile.id, streetAddress: '14 Test Lane', exactPoint: null },
+      privateContact: null,
+      claims: [],
+      pickupOptions: [],
+      marketIds: [],
+    })!;
+    expect(farm.location.precision).toBe('town_centre');
+    expect(farm.location.point).toEqual(publicLocation.coarsePoint);
+    expect(JSON.stringify(farm)).not.toContain('14 Test Lane');
+  });
+});

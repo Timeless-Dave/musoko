@@ -27,20 +27,27 @@ const words = copy.admin.overview;
 
 /** Opens on what needs a person today, then points to the rest. */
 export function OverviewPage() {
-  const { data: farms } = useAdminFarms();
-  const { data: inquiries } = useAdminInquiries();
-  const { data: claims } = useAdminClaims();
-  const { data: moderation } = useModerationItems();
+  const farmsQuery = useAdminFarms();
+  const inquiriesQuery = useAdminInquiries();
+  const claimsQuery = useAdminClaims();
+  const moderationQuery = useModerationItems();
   const { data: metrics } = usePilotMetrics();
-  if (!farms || !inquiries || !claims || !moderation) return <p role="status">{copy.admin.loading}</p>;
+  // Wait until each answer is in or has failed. A part the service cannot answer
+  // yet (the live service is built in slices) leaves its tile out, never shows 0.
+  const queries = [farmsQuery, inquiriesQuery, claimsQuery, moderationQuery];
+  const farms = farmsQuery.data;
+  if (!farms || queries.some((q) => q.data === undefined && !q.isError)) return <p role="status">{copy.admin.loading}</p>;
+  const inquiries = inquiriesQuery.data;
+  const claims = claimsQuery.data;
+  const moderation = moderationQuery.data;
 
   const queue = registrationQueue(farms);
   const pending = queue.filter((r) => r.state === 'pending_review').length;
   const needConsent = queue.filter((r) => r.state === 'needs_consent').length;
   const awaitingFarmer = awaitingFarmerReview(farms).length;
-  const waitingInquiries = inquiries.filter((r) => r.inquiry.status === 'awaiting_response').length;
-  const openClaims = claimsToCheck(claims.map((r) => r.claim)).length;
-  const hidden = moderation.filter((i) => i.status !== 'visible').length;
+  const waitingInquiries = inquiries?.filter((r) => r.inquiry.status === 'awaiting_response').length;
+  const openClaims = claims ? claimsToCheck(claims.map((r) => r.claim)).length : undefined;
+  const hidden = moderation?.filter((i) => i.status !== 'visible').length;
   const discovery = metrics?.discovery;
   const searches = metrics?.overall.searches;
   const links = [
@@ -75,24 +82,28 @@ export function OverviewPage() {
             icon={<UsersThree weight="duotone" />}
             emphasis={needConsent > 0}
           />
-          <KpiTile
-            value={waitingInquiries}
-            label={words.inquiries}
-            href="/admin/inquiries"
-            icon={<ChatsCircle weight="duotone" />}
-            emphasis={waitingInquiries > 0}
-          />
-          <KpiTile
-            value={openClaims}
-            label={words.claims}
-            href="/admin/claims"
-            icon={<SealCheck weight="duotone" />}
-            emphasis={openClaims > 0}
-          />
+          {waitingInquiries === undefined ? null : (
+            <KpiTile
+              value={waitingInquiries}
+              label={words.inquiries}
+              href="/admin/inquiries"
+              icon={<ChatsCircle weight="duotone" />}
+              emphasis={waitingInquiries > 0}
+            />
+          )}
+          {openClaims === undefined ? null : (
+            <KpiTile
+              value={openClaims}
+              label={words.claims}
+              href="/admin/claims"
+              icon={<SealCheck weight="duotone" />}
+              emphasis={openClaims > 0}
+            />
+          )}
         </KpiStrip>
         <StatGrid>
           <StatFigure figure={awaitingFarmer} label={words.awaitingFarmer} />
-          <StatFigure figure={hidden} label={words.hidden} />
+          {hidden === undefined ? null : <StatFigure figure={hidden} label={words.hidden} />}
         </StatGrid>
       </section>
       {discovery ? (

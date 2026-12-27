@@ -18,6 +18,12 @@ export function Providers({ children }: { children: ReactNode }) {
   // Every screen follows every saved change, sign-in and sign-out.
   useEffect(() => services.demo?.subscribe(() => void queryClient.invalidateQueries()), [queryClient]);
 
+  // Live sign-in and sign-out from another tab, or a token that ran out, refresh the session.
+  useEffect(
+    () => (services.mode === 'live' ? services.auth.subscribe(() => void queryClient.invalidateQueries()) : undefined),
+    [queryClient],
+  );
+
   return (
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>

@@ -1,10 +1,14 @@
 import 'server-only';
 import { env } from './env';
 
-/** Server-only checks. Never import this from client code. */
+/**
+ * Server-only checks. Never import this from client code. The secret key is
+ * not used by anything yet (sign-in and public reads use the publishable key
+ * and row-level security), so a missing one is a warning, not a failure.
+ */
 export function assertServerEnv(): void {
-  if (env.dataMode !== 'live') return;
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required when NEXT_PUBLIC_DATA_MODE is "live".');
+  if (!env.supabaseConfigured) return;
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    console.warn('[musoko] SUPABASE_SECRET_KEY is not set. Server jobs that need it will not run.');
   }
 }

@@ -99,3 +99,28 @@
 .how-steps__body {
   max-width: var(--measure);
 }
+.auth-note > p {
+  margin: 0;
+}
+.auth-note > .auth-note__title {
+  margin-top: var(--space-3);
+  font-weight: var(--weight-strong);
+}
+.auth-note__sign-ins {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+.auth-note__sign-ins > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.auth-note__sign-ins dt {
+  min-width: 7rem;
+  font-weight: var(--weight-strong);
+}
+.auth-note__sign-ins dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
