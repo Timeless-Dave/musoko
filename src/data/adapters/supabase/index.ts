@@ -4,6 +4,7 @@ import { GatewayError } from '../../ports/errors';
 import { createLiveAccounts } from './account';
 import { createLiveAuth } from './auth';
 import { createLiveCatalogue } from './catalogue';
+import { createLiveAdmin } from './admin';
 import { createLiveFarmer } from './farmer';
 
 /**
@@ -25,6 +26,7 @@ export function createLiveServices(): Services {
     ...createLiveCatalogue(clock.now),
     ...createLiveAccounts(),
     ...createLiveFarmer(),
+    ...createLiveAdmin(),
       listPublicInstitutions: notYet,
       registerInstitution: notYet,
       getOwnInstitution: notYet,
@@ -40,14 +42,6 @@ export function createLiveServices(): Services {
       replyToInquiry: notYet,
       recordInquiryOutcome: notYet,
       fileInquiry: notYet,
-      listFarmsForAdmin: notYet,
-      getFarmForAdmin: notYet,
-      createFarmForFarmer: notYet,
-      updateFarmAsAdmin: notYet,
-      recordFarmConsent: notYet,
-      recordFarmReview: notYet,
-      approveFarmRegistration: notYet,
-      declineFarmRegistration: notYet,
       listClaimsForAdmin: notYet,
       verifyClaim: notYet,
       removeClaimVerification: notYet,

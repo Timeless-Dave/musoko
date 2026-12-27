@@ -28,7 +28,7 @@ import type { Actor } from '../../ports/auth';
 import { GatewayError } from '../../ports/errors';
 import type { AdminGateway, RetentionRunResult, RetentionView } from '../../ports/admin';
 import { invalid, requireAdmin } from './access';
-import { demoExactPoint, writeProfileEdit } from './profiles';
+import { demoExactPoint, writeProfileEdit, type PointFor } from './profiles';
 import type { DemoRuntime } from './store';
 
 /**
@@ -66,7 +66,20 @@ function recordInput(input: unknown, now: Date): { method: 'in_person' | 'by_pho
 
 const SETTINGS_KEYS = ['searchEventRetentionDays', 'buyerContactRetentionDays', 'minimumSampleSize'] as const;
 
-export function createDemoAdmin(runtime: DemoRuntime, runJobs: () => Promise<JobEvent[]>): AdminGateway {
+export interface AdminRulesOptions {
+  /** Where a street address sits on the map; see FarmerRulesOptions. */
+  pointFor?: PointFor;
+  /** Whether a profile an administrator starts is sample content. True in the demo, false on the live service. */
+  isDemo?: boolean;
+}
+
+export function createDemoAdmin(
+  runtime: DemoRuntime,
+  runJobs: () => Promise<JobEvent[]>,
+  options: AdminRulesOptions = {},
+): AdminGateway {
+  const pointFor = options.pointFor ?? demoExactPoint;
+  const isDemo = options.isDemo ?? true;
   async function read(actor: Actor): Promise<{ db: Database; now: Date }> {
     await runtime.ready();
     const { db } = runtime.read();
@@ -131,8 +144,8 @@ export function createDemoAdmin(runtime: DemoRuntime, runJobs: () => Promise<Job
           profileId,
           takenSlugs: db.farmer_profiles.map((f) => f.slug),
           now,
-          isDemo: true,
-          exactPoint: street ? demoExactPoint(community.centre, street) : null,
+          isDemo,
+          exactPoint: street ? pointFor(community.centre, street) : null,
         });
         return {
           ...db,
@@ -150,7 +163,7 @@ export function createDemoAdmin(runtime: DemoRuntime, runJobs: () => Promise<Job
       const db = await change(actor, (db, now) => {
         const farm = profileOf(db, farmId);
         const community = communityOf(db, values.communityId);
-        return writeProfileEdit(db, farm.id, applyAdminProfileEdit(farm, values, community, now), community);
+        return writeProfileEdit(db, farm.id, applyAdminProfileEdit(farm, values, community, now), community, pointFor);
       });
       return farmView(db, farmId);
     },

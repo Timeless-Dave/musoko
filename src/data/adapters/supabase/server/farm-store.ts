@@ -71,6 +71,8 @@ const load = async <T extends MappedTable>(db: SupabaseClient, table: T, filter?
 
 export interface FarmSnapshot {
   db: Database;
+  /** `admin` holds every farm's private rows and every user's name; `farm` holds one account's. */
+  scope?: 'farm' | 'admin';
   userId: UserId;
   farmId: FarmerProfileId | null;
 }
@@ -80,10 +82,13 @@ export interface FarmSnapshot {
  * public facts (for the price guide and planning), and this account's private
  * rows. Never sent to the browser as is; only the rules' outputs are.
  */
-export async function loadFarmSnapshot(db: SupabaseClient, userId: UserId): Promise<FarmSnapshot> {
+export async function loadFarmSnapshot(db: SupabaseClient, userId: UserId, scope: 'farm' | 'admin' = 'farm'): Promise<FarmSnapshot> {
   const own = await rows(db, 'farmer_profiles', { eq: ['user_id', userId] });
   const farmId = (own[0]?.id as FarmerProfileId | undefined) ?? null;
-  const byFarm: Filter = { eq: ['farmer_profile_id', farmId ?? '__none__'] };
+  const admin = scope === 'admin';
+  const ownFarm: Filter = { eq: ['farmer_profile_id', farmId ?? '__none__'] };
+  // An administrator reads every farm's private rows (they run the service), but no buyer's inquiry.
+  const byFarm: Filter | undefined = admin ? undefined : ownFarm;
   const byUser = (column: string): Filter => ({ eq: [column, userId] });
 
   const [
@@ -97,7 +102,7 @@ export async function loadFarmSnapshot(db: SupabaseClient, userId: UserId): Prom
     db.from('settings').select('*').limit(1),
     load(db, 'farmers_markets'),
     load(db, 'pickup_locations'),
-    load(db, 'users', byUser('id')),
+    load(db, 'users', admin ? undefined : byUser('id')),
     load(db, 'user_roles', byUser('user_id')),
     load(db, 'account_profiles', byUser('user_id')),
     load(db, 'farmer_profiles'),
@@ -110,7 +115,7 @@ export async function loadFarmSnapshot(db: SupabaseClient, userId: UserId): Prom
     load(db, 'claims', byFarm),
     load(db, 'farmer_pickup_options', byFarm),
     load(db, 'farmer_market_links', byFarm),
-    load(db, 'inquiries', byFarm),
+    load(db, 'inquiries', admin ? { eq: ['farmer_profile_id', '__none__'] } : ownFarm),
     load(db, 'search_events'),
     load(db, 'preview_events'),
     load(db, 'institutions'),
@@ -126,6 +131,7 @@ export async function loadFarmSnapshot(db: SupabaseClient, userId: UserId): Prom
   return {
     userId,
     farmId,
+    scope,
     db: {
       ...EMPTY,
       regions, communities, product_types: productTypes,
@@ -157,7 +163,7 @@ export function plannedWrites(
   snapshot: FarmSnapshot,
   after: Database,
   farmId: FarmerProfileId | null,
-  options: { allowAccount: boolean },
+  options: { allowAccount: boolean; tables?: readonly MappedTable[] },
 ): TableChange[] {
   const before = snapshot.db;
   const changes: TableChange[] = [];
@@ -167,8 +173,8 @@ export function plannedWrites(
 
   for (const table of Object.keys(TABLES) as MappedTable[]) {
     if (before[table] === after[table]) continue;
-    if (isReadOnly(table) || (WRITABLE[table] === 'self' && !options.allowAccount)) {
-      throw new GatewayError('forbidden', `A farmer's action tried to change ${table}.`);
+    if (isReadOnly(table) || (WRITABLE[table] === 'self' && !options.allowAccount) || (options.tables && !options.tables.includes(table))) {
+      throw new GatewayError('forbidden', `This action tried to change ${table}.`);
     }
     const beforeRows = new Map(toRows(table, before[table] as unknown[]).map((r) => [keyOf(table, r), r]));
     const afterRows = new Map(toRows(table, after[table] as unknown[]).map((r) => [keyOf(table, r), r]));

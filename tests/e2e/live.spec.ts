@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './choose';
 
 /**
  * The live site against a Supabase stack. Opt in with E2E_LIVE=1 and a dev
@@ -110,7 +112,6 @@ test('/demo switches this browser to the sample data with a way back', async ({ 
 
 test('a new farmer registers, lands on their dashboard awaiting review, and manages a listing', async ({ page }) => {
   test.slow();
-  const { choose } = await import('./choose');
   await signUp(page, 'Ada Marsh', unique());
   await page.locator('label', { has: page.getByRole('radio', { name: /I grow food/ }) }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -160,4 +161,81 @@ test('a new farmer registers, lands on their dashboard awaiting review, and mana
   // Not public until Musoko reviews it.
   await page.goto('/farmers/cypress-row-farm');
   await expect(page.getByText('This farm is not listed.')).toBeVisible();
+});
+
+/**
+ * Makes an account an administrator on the LOCAL stack only. The live site has no
+ * way to do this from a screen, on purpose: the role is granted in the database.
+ */
+function grantAdministrator(email: string) {
+  execFileSync('psql', [
+    'postgresql://postgres:postgres@127.0.0.1:55322/postgres',
+    '-v', 'ON_ERROR_STOP=1', '-qc',
+    `insert into user_roles (user_id, role) select id, 'administrator' from auth.users where email = '${email}' on conflict do nothing`,
+  ]);
+}
+
+test('an administrator finds a new registration in the queue, approves it, and buyers see it with nothing private', async ({ page, context }) => {
+  test.slow();
+  const n = Date.now().toString().slice(-6);
+  const farmName = `Bayou Bend Farm ${n}`;
+  const slug = `bayou-bend-farm-${n}`;
+
+  // A farmer registers.
+  await signUp(page, 'Ada Marsh', unique());
+  await page.locator('label', { has: page.getByRole('radio', { name: /I grow food/ }) }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Put my farm on Musoko' }).click();
+  await page.getByLabel('Farm name').fill(farmName);
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Ada Marsh');
+  await choose(page, 'Nearest town', 'Helena-West Helena');
+  await page.getByLabel('What do you grow or make?').fill('Okra and field peas.');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Mobile number').fill('870-555-0177');
+  await page.getByLabel(/Farm street address/).fill('3 Private Road');
+  await page.getByRole('checkbox', { name: /I agree that Musoko may list my farm’s profile/ }).check();
+  await page.getByRole('button', { name: 'Register my farm' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto(`/farmers/${slug}`);
+  await expect(page.getByText('This farm is not listed.')).toBeVisible();
+
+  // Someone who is not an administrator is refused the admin pages' data.
+  await page.goto('/admin/registrations');
+  await expect(page.getByRole('link', { name: farmName })).toHaveCount(0);
+
+  // An administrator signs in.
+  await context.clearCookies();
+  const adminEmail = unique();
+  await signUp(page, 'Musoko Team', adminEmail);
+  grantAdministrator(adminEmail);
+  await page.goto('/login');
+  await context.clearCookies();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(adminEmail);
+  await page.getByLabel('Password').fill('a long passphrase');
+  await page.getByRole('button', { name: 'Sign in' }).last().click();
+  await expect(page).toHaveURL(/\/admin/);
+
+  // The overview opens even though parts of the admin are not live yet.
+  await page.goto('/admin');
+  await expect(page.getByRole('link', { name: /Registrations/ }).first()).toBeVisible();
+
+  // The registration is waiting, with the farmer's own consent already on record.
+  await page.goto('/admin/registrations');
+  const ready = page.getByRole('region', { name: /ready to review/ });
+  await ready.getByRole('link', { name: farmName }).click();
+  await expect(page.getByText('870-555-0177').first()).toBeVisible(); // administrators see the private contact
+  await page.getByRole('button', { name: 'Approve and list' }).click();
+  await expect(page.getByText('Approved. The profile is listed.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Listed. The profile is public.', level: 3 })).toBeVisible();
+
+  // Public now, at the town centre, with nothing private, and never "Verified".
+  await context.clearCookies();
+  await page.goto(`/farmers/${slug}`);
+  await expect(page.getByRole('heading', { level: 1, name: farmName })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('870-555-0177');
+  await expect(page.locator('body')).not.toContainText('3 Private Road');
+  await expect(page.getByText(/verified farm|verified farmer/i)).toHaveCount(0);
 });

@@ -31,7 +31,7 @@ export const FARMER_METHODS = [
 export type FarmerMethod = (typeof FARMER_METHODS)[number];
 
 /** A runtime over one snapshot: the farmer rules read and change it in memory. */
-function snapshotRuntime(snapshot: FarmSnapshot, now: Date): DemoRuntime & { latest(): Database } {
+export function snapshotRuntime(snapshot: FarmSnapshot, now: Date): DemoRuntime & { latest(): Database } {
   let state: DemoState = {
     schemaVersion: 0,
     seededAt: now.toISOString(),
