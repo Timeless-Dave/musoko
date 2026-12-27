@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { copy } from '@/content/copy';
 import { safeNextPath } from '@/domain/accounts';
-import { Button, Field } from '@/design-system/primitives';
+import { Button, Field, PasswordField } from '@/design-system/primitives';
 import { AccountsNote } from './AccountsNote';
 import { AuthFrame } from './AuthFrame';
 import { accountFailure, accountFieldWords } from './errors';
@@ -58,10 +58,9 @@ export function SignUpPage() {
           onChange={(e) => setEmail(e.target.value)}
           error={fields.email}
         />
-        <Field
+        <PasswordField
           label={copy.auth.password}
           hint={copy.auth.passwordHint}
-          type="password"
           autoComplete="new-password"
           required
           value={password}

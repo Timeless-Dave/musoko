@@ -954,6 +954,9 @@ export const copy = {
     email: 'Email',
     password: 'Password',
     passwordHint: 'At least 8 characters.',
+    /** The eye button inside a password field. Named for what it does next. */
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     newHere: 'New to Musoko?',
     haveAccount: 'Already have an account?',
     working: 'Signing in',

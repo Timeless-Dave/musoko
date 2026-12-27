@@ -22,7 +22,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.goto('/signup');
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('a long passphrase');
+  await page.getByLabel('Password', { exact: true }).fill('a long passphrase');
   await page.getByRole('button', { name: 'Create an account' }).last().click();
   await expect(page).toHaveURL(/\/onboarding/);
 }
@@ -74,11 +74,11 @@ test('signing in again works, a wrong password does not, and an existing email i
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('not the password');
+  await page.getByLabel('Password', { exact: true }).fill('not the password');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page.getByText('The email or password is not right.')).toBeVisible();
 
-  await page.getByLabel('Password').fill('a long passphrase');
+  await page.getByLabel('Password', { exact: true }).fill('a long passphrase');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).not.toHaveURL(/\/login/);
 
@@ -86,7 +86,7 @@ test('signing in again works, a wrong password does not, and an existing email i
   await page.goto('/signup');
   await page.getByLabel('Your name').fill('Copycat');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('a long passphrase');
+  await page.getByLabel('Password', { exact: true }).fill('a long passphrase');
   await page.getByRole('button', { name: 'Create an account' }).last().click();
   await expect(page.getByText('That email already has an account. Sign in instead.')).toBeVisible();
 });
@@ -97,7 +97,7 @@ test('/demo switches this browser to the sample data with a way back', async ({ 
   await page.goto('/login');
   await expect(page.getByText('Sample sign-ins')).toBeVisible();
   await page.getByLabel('Email').fill('farmer@musoko.local');
-  await page.getByLabel('Password').fill('musoko-farmer');
+  await page.getByLabel('Password', { exact: true }).fill('musoko-farmer');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL(/\/dashboard/);
   await page.getByRole('link', { name: 'Leave the demo' }).click();
@@ -105,7 +105,7 @@ test('/demo switches this browser to the sample data with a way back', async ({ 
   // The demo farmer does not exist on the live site.
   await page.goto('/login');
   await page.getByLabel('Email').fill('farmer@musoko.local');
-  await page.getByLabel('Password').fill('musoko-farmer');
+  await page.getByLabel('Password', { exact: true }).fill('musoko-farmer');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page.getByText('The email or password is not right.')).toBeVisible();
 });
@@ -213,7 +213,7 @@ test('an administrator finds a new registration in the queue, approves it, and b
   await context.clearCookies();
   await page.goto('/login');
   await page.getByLabel('Email').fill(adminEmail);
-  await page.getByLabel('Password').fill('a long passphrase');
+  await page.getByLabel('Password', { exact: true }).fill('a long passphrase');
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL(/\/admin/);
 

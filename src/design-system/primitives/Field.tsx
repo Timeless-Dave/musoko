@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
-import { WarningCircle } from '@phosphor-icons/react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react';
+import { copy } from '@/content/copy';
 import { cn } from '@/lib/cn';
 
 interface FieldFrameProps {
@@ -82,6 +83,66 @@ export function Field(props: InputProps | TextAreaProps) {
           />
         )
       }
+    </FieldFrame>
+  );
+}
+
+type PasswordFieldProps = FieldFrameProps & { ref?: Ref<HTMLInputElement> } & Omit<ComponentProps<'input'>, 'ref' | 'placeholder' | 'type'>;
+
+/**
+ * A password field with an eye button inside it that shows what was typed and
+ * hides it again. The button says what it will do next, and the password goes
+ * back to hidden when the form is sent so the browser never stores it shown.
+ */
+export function PasswordField(props: PasswordFieldProps) {
+  const autoId = useId();
+  const [shown, setShown] = useState(false);
+  const { label, optionalLabel, hint, error, className, ref, ...rest } = props;
+  const id = rest.id ?? autoId;
+  const input = useRef<HTMLInputElement | null>(null);
+  // However the form is sent (button or Enter), the password is hidden first.
+  useEffect(() => {
+    const form = input.current?.form;
+    if (!form) return;
+    const hide = () => setShown(false);
+    form.addEventListener('submit', hide, { capture: true });
+    return () => form.removeEventListener('submit', hide, { capture: true });
+  }, []);
+  const setRef = (node: HTMLInputElement | null) => {
+    input.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref) ref.current = node;
+  };
+  const toggleLabel = shown ? copy.auth.hidePassword : copy.auth.showPassword;
+  return (
+    <FieldFrame id={id} label={label} optionalLabel={optionalLabel} hint={hint} error={error}>
+      {({ describedBy }) => (
+        <div className="control-wrap">
+          <input
+            {...rest}
+            ref={setRef}
+            id={id}
+            type={shown ? 'text' : 'password'}
+            className={cn('control', 'control--with-action', className)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            className="control-action"
+            aria-label={toggleLabel}
+            aria-controls={id}
+            aria-pressed={shown}
+            title={toggleLabel}
+            onClick={() => setShown((v) => !v)}
+          >
+            {shown ? <EyeSlash size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}
+          </button>
+        </div>
+      )}
     </FieldFrame>
   );
 }

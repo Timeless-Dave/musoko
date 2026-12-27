@@ -223,6 +223,40 @@
   color: var(--ink);
   font: var(--weight-text) var(--text-body) / 1.3 var(--font-text);
 }
+.control-wrap {
+  position: relative;
+}
+/* Room for the button inside the field, so typed text never runs under it. */
+.control--with-action {
+  padding-right: calc(48px + var(--space-2));
+}
+.control--with-action[aria-invalid='true'] {
+  padding-right: calc(48px + var(--space-2) - 0.5px);
+}
+.control-action {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .control-action:hover {
+    background: var(--ground);
+  }
+}
+.control-action:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(var(--focus-width) * -1);
+}
 .control--area {
   min-height: 7.5rem;
   resize: vertical;
