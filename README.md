@@ -78,8 +78,8 @@ See [`.env.example`](.env.example). All are optional in demo mode.
 |---|---|---|
 | `NEXT_PUBLIC_DATA_MODE` | client | `demo` (default) or `live`. Empty or absent means `demo`. |
 | `NEXT_PUBLIC_SUPABASE_URL` | client | Supabase project URL. Required when `NEXT_PUBLIC_DATA_MODE=live`. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client | Supabase anon key. Required when `NEXT_PUBLIC_DATA_MODE=live`. Protected by row-level security. |
-| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | Server actions and scheduled jobs. Never prefix with `NEXT_PUBLIC_`. Never import into client code. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | client | Supabase publishable key (`sb_publishable_…`). Required when `NEXT_PUBLIC_DATA_MODE=live`. Protected by row-level security. |
+| `SUPABASE_SECRET_KEY` | **server only** | Supabase secret key (`sb_secret_…`). Server actions and scheduled jobs. Never prefix with `NEXT_PUBLIC_`. Never import into client code. |
 
 No secrets reach the browser. Only `NEXT_PUBLIC_*` values are inlined, and none of them is a secret.
 
@@ -94,7 +94,7 @@ Demo mode is finished. Flipping `NEXT_PUBLIC_DATA_MODE` to `live` turns the Supa
 - Load the seed, or an empty start: `supabase/seed.sql` is generated from `src/data/seed` and is suitable for staging only.
 - Review row-level security on every table. The brief's privacy rule is that exact coordinates, street addresses, and farmer phone and email live in separate private tables (`farm_private_locations`, `farmer_private_contacts`, `inquiry_buyer_contacts`); these tables must be unreachable by the `anon` key, and readable only by the owning farmer, the writing buyer, and administrators.
 - Decide the Storage bucket for farm and product photos; set its CORS and public-read policy.
-- Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the production environment.
+- Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` in the production environment.
 
 ### SMS and email provider (required)
 

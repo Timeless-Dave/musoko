@@ -3,7 +3,7 @@ import { readEnv } from './env';
 
 describe('readEnv', () => {
   it('treats a missing mode as demo', () => {
-    expect(readEnv({})).toEqual({ dataMode: 'demo', supabaseUrl: null, supabaseAnonKey: null });
+    expect(readEnv({})).toEqual({ dataMode: 'demo', supabaseUrl: null, supabasePublishableKey: null });
   });
   it('treats an empty mode as demo', () => {
     expect(readEnv({ NEXT_PUBLIC_DATA_MODE: '' }).dataMode).toBe('demo');
@@ -15,13 +15,13 @@ describe('readEnv', () => {
     expect(() => readEnv({ NEXT_PUBLIC_DATA_MODE: 'live' })).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
     expect(() =>
       readEnv({ NEXT_PUBLIC_DATA_MODE: 'live', NEXT_PUBLIC_SUPABASE_URL: 'https://x.example' }),
-    ).toThrow(/NEXT_PUBLIC_SUPABASE_ANON_KEY/);
+    ).toThrow(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   });
   it('accepts live with both values', () => {
     const e = readEnv({
       NEXT_PUBLIC_DATA_MODE: 'live',
       NEXT_PUBLIC_SUPABASE_URL: 'https://x.example',
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x',
     });
     expect(e.dataMode).toBe('live');
   });
