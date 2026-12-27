@@ -179,7 +179,9 @@ export interface FarmPublicLocation {
 }
 /** PRIVATE. Never returned by a public method. */
 export interface FarmPrivateLocation {
-  farmerProfileId: FarmerProfileId; streetAddress: string; exactPoint: Coordinates;
+  farmerProfileId: FarmerProfileId; streetAddress: string;
+  /** Null until the address is placed on the map (there is no geocoder yet). The public pin then stays at the town centre. */
+  exactPoint: Coordinates | null;
 }
 /** PRIVATE. Copied into a public projection only when the farmer opted in. */
 export interface FarmerPrivateContact {

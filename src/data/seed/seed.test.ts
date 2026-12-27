@@ -114,8 +114,9 @@ describe('seed integrity', () => {
   it('puts no exact point on a community centre, and keeps it 3 to 12 km out', () => {
     for (const loc of db.farm_private_locations) {
       const centre = db.farm_public_locations.find((l) => l.farmerProfileId === loc.farmerProfileId)!.coarsePoint;
+      expect(loc.exactPoint).not.toBeNull();
       expect(loc.exactPoint).not.toEqual(centre);
-      const d = km(centre, loc.exactPoint);
+      const d = km(centre, loc.exactPoint!);
       expect(d).toBeGreaterThanOrEqual(3);
       expect(d).toBeLessThanOrEqual(12);
     }

@@ -4,10 +4,12 @@ import { GatewayError } from '../../ports/errors';
 import { createLiveAccounts } from './account';
 import { createLiveAuth } from './auth';
 import { createLiveCatalogue } from './catalogue';
+import { createLiveFarmer } from './farmer';
 
 /**
  * Supabase. Built so far: sign-in, sign-up, onboarding, the person's own
- * account, reports and inbox, and every public catalogue read. Everything else
+ * account, reports and inbox, every public catalogue read, and the farmer's
+ * own farm and listings (run on the server, see ./server). Everything else
  * rejects with `not_implemented` and a plain sentence until its step is built.
  *
  * Only the publishable key is used here; row-level security decides what each
@@ -22,6 +24,7 @@ export function createLiveServices(): Services {
   const gateway: DataGateway = {
     ...createLiveCatalogue(clock.now),
     ...createLiveAccounts(),
+    ...createLiveFarmer(),
       listPublicInstitutions: notYet,
       registerInstitution: notYet,
       getOwnInstitution: notYet,
@@ -29,31 +32,14 @@ export function createLiveServices(): Services {
       addInstitutionNeed: notYet,
       removeInstitutionNeed: notYet,
       submitBulkRequest: notYet,
-      getFarmerPlanning: notYet,
       recordSearch: notYet,
       recordPreviewOpen: notYet,
-      farmerConfirmAvailability: notYet,
       submitInquiry: notYet,
       getBuyerInquiry: notYet,
       listInquiriesForActor: notYet,
       replyToInquiry: notYet,
       recordInquiryOutcome: notYet,
       fileInquiry: notYet,
-      registerFarmer: notYet,
-      getOwnFarm: notYet,
-      updateOwnProfile: notYet,
-      updateOwnPrivacy: notYet,
-      setOwnClaims: notYet,
-      setOwnPickupOptions: notYet,
-      setOwnPublication: notYet,
-      approveOwnProfile: notYet,
-      confirmOwnReview: notYet,
-      listOwnListings: notYet,
-      createListing: notYet,
-      updateListing: notYet,
-      removeListing: notYet,
-      farmerSetAvailability: notYet,
-      getFarmerNumbers: notYet,
       listFarmsForAdmin: notYet,
       getFarmForAdmin: notYet,
       createFarmForFarmer: notYet,

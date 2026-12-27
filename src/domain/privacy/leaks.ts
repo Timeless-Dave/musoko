@@ -66,7 +66,7 @@ export function findPrivateLeaks(value: unknown, db: Database): PrivateLeak[] {
       const profile = profileById.get(loc.farmerProfileId);
       return !(profile !== undefined && isPubliclyVisible(profile) && profile.showExactLocation);
     })
-    .map((loc) => ({ farmerProfileId: loc.farmerProfileId, point: loc.exactPoint }));
+    .flatMap((loc) => (loc.exactPoint ? [{ farmerProfileId: loc.farmerProfileId, point: loc.exactPoint }] : []));
 
   const leaks: PrivateLeak[] = [];
   const seen = new WeakSet<object>();

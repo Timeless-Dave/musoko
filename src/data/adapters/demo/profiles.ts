@@ -18,11 +18,14 @@ export function demoExactPoint(centre: Coordinates, address: string): Coordinate
  * farmer's own edit and an administrator's edit share it, so the two cannot
  * drift apart on where a private detail is kept.
  */
+export type PointFor = (centre: Coordinates, address: string) => Coordinates | null;
+
 export function writeProfileEdit(
   db: Database,
   farmId: FarmerProfileId,
   edit: ReturnType<typeof applyProfileEdit>,
   community: Community,
+  pointFor: PointFor = demoExactPoint,
 ): Database {
   const previous = db.farm_private_locations.find((l) => l.farmerProfileId === farmId);
   const privateLocation =
@@ -35,7 +38,7 @@ export function writeProfileEdit(
           exactPoint:
             previous && previous.streetAddress === edit.streetAddress
               ? previous.exactPoint
-              : demoExactPoint(community.centre, edit.streetAddress),
+              : pointFor(community.centre, edit.streetAddress),
         };
   return {
     ...db,

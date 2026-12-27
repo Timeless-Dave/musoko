@@ -107,3 +107,57 @@ test('/demo switches this browser to the sample data with a way back', async ({ 
   await page.getByRole('button', { name: 'Sign in' }).last().click();
   await expect(page.getByText('The email or password is not right.')).toBeVisible();
 });
+
+test('a new farmer registers, lands on their dashboard awaiting review, and manages a listing', async ({ page }) => {
+  test.slow();
+  const { choose } = await import('./choose');
+  await signUp(page, 'Ada Marsh', unique());
+  await page.locator('label', { has: page.getByRole('radio', { name: /I grow food/ }) }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Put my farm on Musoko' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+
+  await page.getByLabel('Farm name').fill('Cypress Row Farm');
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Ada Marsh');
+  await choose(page, 'Nearest town', 'Pine Bluff');
+  await page.getByLabel('What do you grow or make?').fill('Greens and eggs.');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Mobile number').fill('870-555-0142');
+  await page.getByLabel(/Farm street address/).fill('14 Test Lane');
+  await page.getByRole('checkbox', { name: /I agree that Musoko may list my farm’s profile/ }).check();
+  await page.getByRole('button', { name: 'Register my farm' }).click();
+
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Cypress Row Farm' })).toBeVisible();
+  await expect(page.getByText('Waiting for Musoko’s review').first()).toBeVisible();
+
+  // A listing, with the unit price worked out by the same rule as the demo.
+  await page.goto('/dashboard/listings/new');
+  await choose(page, 'What is it?', 'Tomatoes');
+  await page.getByLabel('Name buyers will see').fill('Slicing tomatoes, 5 lb box');
+  await page.getByRole('radio', { name: '5 lb box' }).check();
+  await page.getByLabel('Price in dollars').fill('15');
+  await expect(page.getByText('$15 for a 5 lb box · $3.00 per lb')).toBeVisible();
+  await page.getByLabel('How much do you have?').fill('8');
+  await page.getByRole('button', { name: 'Save listing' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/listings$/);
+  const row = page.getByRole('listitem').filter({ hasText: 'Slicing tomatoes, 5 lb box' }).first();
+  await expect(row.getByText(/\$15 for a 5 lb box/)).toBeVisible();
+
+  // Still on the server after a reload.
+  await page.reload();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Slicing tomatoes, 5 lb box' }).first()).toBeVisible();
+
+  // Profile edit survives a reload.
+  await page.goto('/dashboard/profile');
+  await page.getByLabel('What do you grow or make?').fill('Greens, eggs and tomatoes near Pine Bluff.');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('What do you grow or make?')).toHaveValue('Greens, eggs and tomatoes near Pine Bluff.');
+
+  // Not public until Musoko reviews it.
+  await page.goto('/farmers/cypress-row-farm');
+  await expect(page.getByText('This farm is not listed.')).toBeVisible();
+});

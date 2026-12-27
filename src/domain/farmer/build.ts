@@ -139,7 +139,7 @@ export function buildRegisteredFarm(input: {
       coarsePoint: community.centre,
     },
     privateLocation:
-      street !== null && input.exactPoint !== null ? { farmerProfileId: profileId, streetAddress: street, exactPoint: input.exactPoint } : null,
+      street !== null ? { farmerProfileId: profileId, streetAddress: street, exactPoint: input.exactPoint } : null,
     contact: { farmerProfileId: profileId, phone, email },
   };
 }
@@ -207,7 +207,7 @@ export function buildAdminDraftFarm(input: {
       coarsePoint: community.centre,
     },
     privateLocation:
-      street !== null && input.exactPoint !== null ? { farmerProfileId: profileId, streetAddress: street, exactPoint: input.exactPoint } : null,
+      street !== null ? { farmerProfileId: profileId, streetAddress: street, exactPoint: input.exactPoint } : null,
     contact: { farmerProfileId: profileId, phone, email },
   };
 }

@@ -60,12 +60,13 @@ export function toPublicFarm(input: {
   const { profile, publicLocation, privateLocation, privateContact } = input;
   if (!isPubliclyVisible(profile)) return null;
 
-  const exact = profile.showExactLocation && privateLocation !== null;
+  const exactPoint = profile.showExactLocation ? (privateLocation?.exactPoint ?? null) : null;
+  const exact = exactPoint !== null;
   const location: PublicFarmLocation = {
     communityId: publicLocation.communityId,
     town: publicLocation.town,
     county: publicLocation.county,
-    point: exact ? privateLocation.exactPoint : publicLocation.coarsePoint,
+    point: exactPoint ?? publicLocation.coarsePoint,
     precision: exact ? 'exact' : 'town_centre',
   };
 

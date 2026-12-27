@@ -43,7 +43,7 @@ import type { Actor } from '../../ports/auth';
 import { GatewayError } from '../../ports/errors';
 import type { FarmerGateway } from '../../ports/farmer';
 import { invalid, requireOwnFarm } from './access';
-import { demoExactPoint, writeProfileEdit } from './profiles';
+import { demoExactPoint, writeProfileEdit, type PointFor } from './profiles';
 import type { DemoRuntime } from './store';
 
 /**
@@ -77,7 +77,22 @@ function view(db: Database, farmId: FarmerProfileId): OwnFarm {
   return copyOf(own);
 }
 
-export function createDemoFarmer(runtime: DemoRuntime): FarmerGateway {
+export interface FarmerRulesOptions {
+  /**
+   * Where a street address sits on the map. The demo invents a nearby point;
+   * the live service has no geocoder yet and passes one that returns null, so
+   * the public pin stays at the town centre.
+   */
+  pointFor?: PointFor;
+}
+
+/**
+ * The farmer's own actions as rules over a runtime. The demo runs it on the
+ * browser store; the live service runs the same code on the server over one
+ * farm's rows (src/data/adapters/supabase/server), so the rules are written once.
+ */
+export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptions = {}): FarmerGateway {
+  const pointFor = options.pointFor ?? demoExactPoint;
   /** Runs a change on the latest state after the actor check, and resolves only once it is stored. */
   async function change(actor: Actor, apply: (db: Database, farm: ReturnType<typeof requireOwnFarm>, now: Date) => Database): Promise<Database> {
     await runtime.ready();
@@ -167,7 +182,7 @@ export function createDemoFarmer(runtime: DemoRuntime): FarmerGateway {
       const values = must(parseProfile(input), 'The profile is not complete.');
       const db = await change(actor, (db, farm, now) => {
         const community = communityOf(db, values.communityId);
-        return writeProfileEdit(db, farm.id, applyProfileEdit(farm, values, community, now), community);
+        return writeProfileEdit(db, farm.id, applyProfileEdit(farm, values, community, now), community, pointFor);
       });
       return view(db, actor.farmerProfileId!);
     },
