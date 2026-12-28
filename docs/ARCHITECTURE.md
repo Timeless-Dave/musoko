@@ -49,7 +49,7 @@ The e2e suite runs on the demo (`tests/e2e/storage-state.json` carries the cooki
 |---|---|---|
 | `DataGateway` | Zustand store persisted to `localStorage`, seeded from `src/data/seed` | Supabase, through server actions |
 | `AuthService` | Email and password accounts kept in the browser store (salted PBKDF2 hash, never the password) | Supabase Auth, phone and email |
-| `NotificationService` | Writes to the console and to an in-app "demo outbox" | SMS and email provider, server side |
+| `NotificationService` | Writes to the console and to an in-app "demo outbox" | Twilio (texts) and Resend (email), server side, each on when its settings are present |
 | `MapConfig` | OpenFreeMap style URL | Same, or a configured tile source |
 | `ImageStore` | Compressed in the browser, stored as a data URL in the demo store | Supabase Storage with server-side compression |
 | `Clock` | `Date.now()`, overridable in tests | Same |

@@ -97,13 +97,15 @@ Setting the two Supabase values turns the Supabase adapter on, but a production 
 - Decide the Storage bucket for farm and product photos; set its CORS and public-read policy.
 - Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` in the production environment.
 
-### SMS and email provider (required)
+### Texts and email (required before launch)
 
-Musoko sends two notifications: inquiry notifications to farmers, and reply notifications (and auto-close notices) to buyers. In demo mode these go to the console and the in-app "demo outbox". In production:
+Musoko tells farmers about new inquiries and reminders, and tells buyers that their inquiry was sent, that the farm replied, or that it closed. In the demo these go to the in-app outbox. On the live service they are sent by the server (`src/data/adapters/supabase/server/notify.ts`), only after the change they announce is stored, and a message that cannot be sent never undoes anything. Logs show the template and a masked recipient, never the number or address.
 
-- **SMS provider must be configured.** Twilio, Vonage, MessageBird or similar. The buyer's chosen reply method ("text" or "email") is stored with the inquiry; text replies require a working SMS provider. Add its credentials as server-side environment variables and wire them into the notification service in `src/data/adapters/supabase/`.
-- Email provider (Resend, Postmark, SES or similar) for the email reply method and for buyer confirmations with the private status-page link.
-- Decide the sending phone number (short code or long code, A2P 10DLC registered), the sender domain, SPF / DKIM / DMARC records and the "from" address that matches Musoko's identity.
+Each channel switches on by itself when its settings are present on the server (Vercel: Production, marked sensitive). Until then nothing is sent and the site works as before.
+
+- **Texts, through Twilio.** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_MESSAGING_SERVICE_SID` (preferred) or `TWILIO_FROM_NUMBER`. Sending to US mobiles needs a registered sender: A2P 10DLC registration for a local number, or toll-free verification. Allow days to weeks for approval. Twilio handles STOP and HELP replies itself.
+- **Email, through Resend.** `RESEND_API_KEY` and `NOTIFY_EMAIL_FROM` (for example `Musoko <hello@yourdomain>`), on a sending domain verified in Resend with its SPF and DKIM records, and a DMARC record. Optional: `NOTIFY_EMAIL_REPLY_TO`.
+- **Links in messages** point at `MUSOKO_SITE_URL` when set; otherwise at the address Vercel gives the deployment.
 
 ### Map tiles
 

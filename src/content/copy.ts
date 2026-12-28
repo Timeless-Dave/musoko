@@ -493,6 +493,14 @@ export const copy = {
             : 'They would like you to get in touch.'
       } See their answer: ${link} ${TRANSACTION_STATEMENT}`,
     aboutNothing: 'a listing',
+    /** Email subject lines. Texts have none. */
+    subjects: {
+      inquiry_received: 'New inquiry on Musoko',
+      inquiry_reminder: 'A buyer is still waiting to hear from you',
+      inquiry_reply: 'The farm replied to your inquiry',
+      inquiry_closed: 'Your inquiry closed without a reply',
+      inquiry_confirmation: 'Your inquiry was sent',
+    },
   },
   farmerErrors: {
     farm_name_required: 'Enter your farm’s name.',
