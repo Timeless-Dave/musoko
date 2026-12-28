@@ -17,6 +17,7 @@ import {
   usePublicProducts,
   useSelectedCommunity,
 } from '@/features/catalogue';
+import { useMounted } from '@/lib/useMounted';
 import { MapPanel } from './components/MapPanel';
 import { PlaceList } from './components/PlaceList';
 import { buildPlaces, filterPlaces, groupPins, sortPlaces, type Place } from './places';
@@ -49,16 +50,21 @@ function countPreview(place: Place, surface: 'map' | 'list') {
 
 export function MapExplorer() {
   const [state, setState] = useQueryStates(params, { history: 'replace', shallow: true });
-  const { community } = useSelectedCommunity();
+  // This page hydrates after the top bar, which may have filled the query cache by then.
+  // Until mounted, render what the server rendered: nothing loaded yet.
+  const mounted = useMounted();
+  const selectedCommunity = useSelectedCommunity();
+  const communitiesQuery = useCommunities();
+  const community = mounted ? selectedCommunity.community : null;
+  const communities = mounted ? communitiesQuery.data : undefined;
   const milesFrom = useMilesFrom(community);
-  const { data: communities } = useCommunities();
   const { data: farms } = usePublicFarms();
   const { data: markets } = usePublicMarkets();
   const { data: pickupLocations } = usePublicPickupLocations();
   const { data: products } = usePublicProducts();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const loaded = Boolean(farms && markets && pickupLocations && products);
+  const loaded = Boolean(mounted && farms && markets && pickupLocations && products);
   const all = useMemo(
     () =>
       loaded
