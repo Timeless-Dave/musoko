@@ -8,10 +8,23 @@ import type { OutboundNotification } from './ports/notifications';
  * words themselves are in src/content/copy.ts.
  */
 
-/** The private status link. Absolute in a browser; a path where no origin is known. */
+/**
+ * Where the site lives, for links in texts and emails sent by the server.
+ * MUSOKO_SITE_URL when set; otherwise the address Vercel gives this
+ * deployment (the production address in production). Empty when unknown.
+ * None of these is public configuration: in the browser they are undefined.
+ */
+function serverOrigin(): string {
+  const set = process.env.MUSOKO_SITE_URL?.trim();
+  if (set) return set.replace(/\/+$/, '');
+  const host = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+  return host ? `https://${host}` : '';
+}
+
+/** The private status link. Absolute in a browser and on the server when the site's address is known. */
 export function statusLink(token: string): string {
   const path = `/inquiry/${token}`;
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const origin = typeof window !== 'undefined' ? window.location.origin : serverOrigin();
   return `${origin}${path}`;
 }
 
