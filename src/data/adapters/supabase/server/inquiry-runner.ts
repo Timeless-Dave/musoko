@@ -20,10 +20,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * status token. Everything a farmer or administrator does is checked against
  * the session first.
  *
- * Notices (the farmer's "new inquiry", the buyer's confirmation and reply) are
- * built by the rules but not sent yet: there is no SMS or email provider on the
- * live service. The farmer sees new inquiries in their dashboard and the buyer
- * on their status page. Notices are never logged: they carry phone numbers.
+ * Texts and emails (the farmer's "new inquiry", the buyer's confirmation and
+ * reply) are built by the rules but not sent yet: there is no SMS or email
+ * provider on the live service. The farmer hears in their Musoko inbox, which
+ * names only what was asked about, and the buyer on their status page. Notices
+ * are never logged: they carry phone numbers.
  */
 const notSentYet: NotificationService = { send: async () => ({ id: 'not-sent', accepted: false }) };
 
@@ -34,7 +35,7 @@ export const SIGNED_IN_INQUIRY_METHODS = ['listInquiriesForActor', 'replyToInqui
 export type SignedInInquiryMethod = (typeof SIGNED_IN_INQUIRY_METHODS)[number];
 
 /** A new inquiry writes exactly these; a farmer's work on one writes these. */
-const SUBMIT_TABLES: readonly MappedTable[] = ['inquiries', 'inquiry_buyer_contacts'];
+const SUBMIT_TABLES: readonly MappedTable[] = ['inquiries', 'inquiry_buyer_contacts', 'inbox_messages'];
 const FARMER_INQUIRY_TABLES: readonly MappedTable[] = ['inquiries', 'inquiry_replies', 'inquiry_outcomes', 'inquiry_folders'];
 
 /** The rows that hang off a set of inquiries: buyer contact, replies, outcome, folder. */
@@ -98,7 +99,7 @@ export async function runSubmitInquiry(request: InquiryRequestInput, rawSignals:
 
   const after = runtime.latest();
   const [inquiry] = after.inquiries;
-  if (after.inquiries.length !== 1 || after.inquiry_buyer_contacts.length !== 1 || !inquiry) {
+  if (after.inquiries.length !== 1 || after.inquiry_buyer_contacts.length !== 1 || after.inbox_messages.length > 1 || !inquiry) {
     throw new GatewayError('forbidden', 'Sending an inquiry stores one inquiry.');
   }
   await applyWrites(service, plannedWrites(snapshot, after, inquiry.farmerProfileId, { allowAccount: false, tables: SUBMIT_TABLES }));

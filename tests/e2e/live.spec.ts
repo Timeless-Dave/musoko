@@ -335,7 +335,14 @@ test('a buyer with no account sends an inquiry, the farmer replies “Contact me
 
   // The farmer sees it with the buyer's contact, and replies "Contact me".
   await signIn(page, farmerEmail);
-  await page.goto('/dashboard/inquiries');
+  // Their Musoko inbox says a question arrived, naming the listing and nothing about the buyer.
+  await page.goto('/account/inbox');
+  const notice = page.getByRole('listitem').filter({ hasText: 'New inquiry' }).first();
+  await expect(notice).toContainText(listing);
+  await expect(notice).not.toContainText('Marcus');
+  await expect(notice).not.toContainText('870-555-0144');
+  await notice.getByRole('button').click();
+  await expect(page).toHaveURL(/\/dashboard\/inquiries$/);
   const row = page.getByRole('list', { name: 'Inquiries in this folder' }).getByRole('button').filter({ hasText: 'Marcus Bell' }).first();
   await row.click();
   const open = page.locator('.inquiry-card');

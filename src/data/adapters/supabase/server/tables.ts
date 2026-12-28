@@ -226,6 +226,30 @@ export const TABLES = {
       request_group: v.requestGroup ?? null,
     }),
   }),
+  aggregate_counts: map<Database['aggregate_counts'][number]>({
+    table: 'aggregate_counts', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({
+        id: r.id, metric: r.metric, periodStart: r.period_start, periodEnd: r.period_end, productTypeId: n(r.product_type_id),
+        communityId: n(r.community_id), pickupLocationId: n(r.pickup_location_id), marketId: n(r.market_id), count: Number(r.count),
+      }) as never,
+    toRow: (v) => ({
+      id: v.id, metric: v.metric, period_start: v.periodStart, period_end: v.periodEnd, product_type_id: v.productTypeId,
+      community_id: v.communityId, pickup_location_id: v.pickupLocationId, market_id: v.marketId, count: v.count,
+    }),
+  }),
+  inbox_messages: map<Database['inbox_messages'][number]>({
+    table: 'inbox_messages', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({
+        id: r.id, userId: r.user_id, kind: r.kind, ticketId: n(r.ticket_id), ticketReference: n(r.ticket_reference),
+        ticketTitle: n(r.ticket_title), status: n(r.status), excerpt: n(r.excerpt), createdAt: r.created_at, readAt: n(r.read_at),
+      }) as never,
+    toRow: (v) => ({
+      id: v.id, user_id: v.userId, kind: v.kind, ticket_id: v.ticketId, ticket_reference: v.ticketReference,
+      ticket_title: v.ticketTitle, status: v.status, excerpt: v.excerpt, created_at: v.createdAt, read_at: v.readAt,
+    }),
+  }),
   // PRIVATE: the buyer's name, phone, email and message. Server only, never sent to a browser except the farmer's own inbox.
   inquiry_buyer_contacts: map<Database['inquiry_buyer_contacts'][number]>({
     table: 'inquiry_buyer_contacts', key: ['inquiry_id'], columns: '*',

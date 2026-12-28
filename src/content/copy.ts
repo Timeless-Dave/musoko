@@ -1096,11 +1096,20 @@ export const copy = {
     markAll: 'Mark all as read',
     unreadMark: 'Unread',
     open: 'Open the report',
+    openInquiries: 'Open your inquiries',
     lines: {
       welcome: { title: 'Welcome to Musoko', body: 'Your account is ready. If anything on the site looks wrong, report it from Help and reports and we will follow up here.' },
       ticket_received: (ref: string, title: string) => ({ title: `We received ${ref}`, body: `“${title}” is in the Musoko team’s queue.` }),
       ticket_reply: (ref: string) => ({ title: `Musoko replied on ${ref}` }),
       ticket_status: (ref: string, status: string) => ({ title: `${ref} is now: ${status.toLowerCase()}` }),
+      inquiry_received: (what: string | null) => ({
+        title: 'New inquiry',
+        body: what ? `A buyer asked about ${what}. Reply from your dashboard.` : 'A buyer sent your farm a question. Reply from your dashboard.',
+      }),
+      inquiry_reminder: (what: string | null) => ({
+        title: 'An inquiry is waiting for your reply',
+        body: what ? `A buyer is still waiting to hear about ${what}.` : 'A buyer is still waiting to hear from you.',
+      }),
       account_status: {
         active: { title: 'Your account is active again', body: 'You can sign in and use Musoko as before.' },
         suspended: { title: 'Your account is paused', body: 'Musoko paused this account.' },

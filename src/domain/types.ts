@@ -121,7 +121,16 @@ export interface TicketMessage {
 }
 
 /** One line in a person's inbox. The words come from copy at display time; this holds the facts. */
-export type InboxKind = 'welcome' | 'ticket_received' | 'ticket_reply' | 'ticket_status' | 'account_status';
+export type InboxKind =
+  | 'welcome'
+  | 'ticket_received'
+  | 'ticket_reply'
+  | 'ticket_status'
+  | 'account_status'
+  /** To the farmer: a buyer sent an inquiry. The excerpt is what it is about, never the buyer's contact. */
+  | 'inquiry_received'
+  /** To the farmer: an inquiry is still waiting for a reply. */
+  | 'inquiry_reminder';
 export interface InboxMessage {
   id: InboxMessageId;
   userId: UserId;
