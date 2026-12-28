@@ -7,7 +7,7 @@ import { choose } from './choose';
  * server whose .env.local points at it (`pnpm supabase start`, then
  * `pnpm supabase db reset` for the real seed). The rest of the suite runs on
  * the demo: tests/e2e/storage-state.json carries the demo cookie. Run it with
- * --workers=3 or fewer: the local auth server times out under more parallel sign-ups.
+ * --workers=2: the local auth server times out under more parallel sign-ups.
  */
 test.skip(!process.env.E2E_LIVE, 'Set E2E_LIVE=1 with a Supabase-backed dev server.');
 test.use({
@@ -417,10 +417,11 @@ test('a school makes an organisation profile, lists a planned need, and the publ
 });
 
 test('searches and previews are counted with nothing about who', async ({ page }) => {
-  const before = Number(localSql(`select count(*) from search_events`));
+  // Other tests search at the same time, so this counts only searches for its own word.
+  const greens = () => Number(localSql(`select count(*) from search_events where terms ilike '%greens%'`));
+  const before = greens();
   await page.goto('/food?q=greens');
-  await expect.poll(() => Number(localSql(`select count(*) from search_events`)), { timeout: 10_000 }).toBeGreaterThan(before);
-  expect(localSql(`select terms from search_events order by day desc, id desc limit 1`)).toContain('greens');
+  await expect.poll(greens, { timeout: 10_000 }).toBeGreaterThan(before);
   // A preview of something that is not listed is not counted.
   const rows = Number(localSql(`select count(*) from preview_events`));
   await page.goto('/farmers/public/sunlight-farm');
@@ -491,4 +492,86 @@ test('an administrator hides a listing, opens metrics and retention, and pauses 
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByText('Pat Rivers can sign in again.')).toBeVisible();
   expect(localSql(`select a.status || '|' || (coalesce(u.banned_until, now()) <= now()) from account_profiles a join auth.users u on u.id::text = a.user_id where u.email = '${buyerEmail}'`)).toBe('active|true');
+});
+
+test('a farmer’s photos go to the bucket without their location, and replaced or removed ones are deleted', async ({ page }) => {
+  test.slow();
+  const fixture = 'tests/fixtures/tomato-with-location.jpg';
+  const n = Date.now().toString().slice(-6);
+  const farmName = `Photo Test Farm ${n}`;
+  await signUp(page, 'Ada Marsh', unique());
+  await page.locator('label', { has: page.getByRole('radio', { name: /I grow food/ }) }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Put my farm on Musoko' }).click();
+  await page.getByLabel('Farm name').fill(farmName);
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Ada Marsh');
+  await choose(page, 'Nearest town', 'Pine Bluff');
+  await page.getByLabel('What do you grow or make?').fill('Tomatoes.');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Mobile number').fill('870-555-0142');
+  await page.getByRole('checkbox', { name: /I agree that Musoko may list my farm’s profile/ }).check();
+  await page.getByRole('button', { name: 'Register my farm' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const farmId = localSql(`select id from farmer_profiles where farm_name = '${farmName}'`);
+  const files = () => Number(localSql(`select count(*) from storage.objects where bucket_id = 'farm-photos' and name like '${farmId}/%'`));
+
+  // A listing with a photo, picked twice before saving: the first one is let go at once.
+  await page.goto('/dashboard/listings/new');
+  await choose(page, 'What is it?', 'Tomatoes');
+  await page.getByRole('radio', { name: '5 lb box' }).check();
+  await page.getByLabel('Price in dollars').fill('15');
+  const photo = page.getByRole('group', { name: 'Photo' });
+  await page.getByTestId('listing-photo-file').setInputFiles(fixture);
+  await expect(photo.getByRole('status')).toHaveText('Photo ready. Save to show it to buyers.');
+  await page.getByTestId('listing-photo-file').setInputFiles(fixture);
+  await expect(photo.getByRole('status')).toHaveText('Photo ready. Save to show it to buyers.');
+  await expect.poll(files).toBe(1);
+  await photo.getByLabel('What the photo shows').fill('A box of red tomatoes');
+  await page.getByRole('button', { name: 'Save listing' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/listings$/);
+
+  const src = localSql(`select photo->>'src' from products where farmer_profile_id = '${farmId}'`);
+  expect(src).toMatch(new RegExp(`/storage/v1/object/public/farm-photos/${farmId}/[a-z0-9-]+\\.webp$`));
+  expect(localSql(`select photo->>'alt' from products where farmer_profile_id = '${farmId}'`)).toBe('A box of red tomatoes');
+  const served = await page.request.get(src);
+  expect(served.headers()['content-type']).toBe('image/webp');
+  const bytes = (await served.body()).toString('latin1');
+  expect(bytes).not.toContain('Exif');
+  expect(bytes).not.toContain('Musoko fixture');
+
+  // The listing page shows it, through the image optimiser.
+  await page.getByRole('listitem').filter({ hasText: 'Tomatoes' }).first().getByRole('link', { name: 'Edit' }).click();
+  const shown = page.locator('.listing-overview__photo img');
+  await expect(shown).toBeVisible();
+  await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  // Replaced: the old file goes once the save is stored. (The page left behind stays mounted, hidden, so pickers are found inside the visible group.)
+  await page.getByRole('group', { name: 'Photo' }).getByTestId('listing-photo-file').setInputFiles(fixture);
+  await expect(page.getByRole('group', { name: 'Photo' }).getByRole('status')).toHaveText('Photo ready. Save to show it to buyers.');
+  await page.getByRole('button', { name: 'Save listing' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect.poll(files).toBe(1);
+  expect(localSql(`select photo->>'src' from products where farmer_profile_id = '${farmId}'`)).not.toBe(src);
+  expect((await page.request.get(src)).ok()).toBe(false);
+
+  // Removed: no photo on the listing, no file in the bucket.
+  await page.getByRole('group', { name: 'Photo' }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Save listing' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect.poll(files).toBe(0);
+  expect(localSql(`select coalesce(photo::text, 'none') from products where farmer_profile_id = '${farmId}'`)).toBe('none');
+
+  // The farm's own photos, saved with the profile and still there after a reload.
+  await page.goto('/dashboard/profile');
+  const farm = page.getByRole('group', { name: 'Photos of your farm' });
+  await farm.getByTestId('farm-photos-file').setInputFiles([fixture, fixture]);
+  await expect(farm.getByRole('listitem')).toHaveCount(2);
+  await farm.getByLabel('What photo 1 shows').fill('Rows of tomato plants');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Photos of your farm' }).getByLabel('What photo 1 shows')).toHaveValue('Rows of tomato plants');
+  expect(localSql(`select jsonb_array_length(photos) from farmer_profiles where id = '${farmId}'`)).toBe('2');
+  await expect.poll(files).toBe(2);
 });

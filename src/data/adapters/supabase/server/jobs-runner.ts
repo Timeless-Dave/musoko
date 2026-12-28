@@ -6,6 +6,7 @@ import type { NotificationService } from '../../../ports/notifications';
 import { serviceClient } from './clients';
 import { applyWrites, load, loadFarmSnapshot, plannedWrites, type FarmSnapshot } from './farm-store';
 import { snapshotRuntime } from './farmer-runner';
+import { sweepUnusedPhotos } from './photo-runner';
 import type { MappedTable } from './tables';
 
 /** What one run did. Counts only: nothing about who. */
@@ -15,6 +16,8 @@ export interface DailyJobsResult {
   closedAfterResponse: number;
   buyerContactsDeleted: number;
   searchEventsRolledUp: number;
+  /** Photos uploaded more than a day ago that nothing shows. */
+  photosSwept: number;
 }
 
 const JOB_TABLES: readonly MappedTable[] = ['inquiries', 'inquiry_buyer_contacts', 'search_events', 'aggregate_counts', 'inbox_messages'];
@@ -48,6 +51,8 @@ export async function runDailyJobs(): Promise<DailyJobsResult> {
   }
   await applyWrites(service, writes);
 
+  const photosSwept = await sweepUnusedPhotos(service, new Date());
+
   const count = (kind: string) => events.filter((e) => e.kind === kind).length;
   const rolled = events.find((e) => e.kind === 'search_events_rolled_up');
   return {
@@ -56,5 +61,6 @@ export async function runDailyJobs(): Promise<DailyJobsResult> {
     closedAfterResponse: count('closed_after_response'),
     buyerContactsDeleted: count('buyer_contact_deleted'),
     searchEventsRolledUp: rolled && 'count' in rolled ? rolled.count : 0,
+    photosSwept,
   };
 }

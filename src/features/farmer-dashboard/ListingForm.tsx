@@ -16,12 +16,13 @@ import {
   type OwnListing,
 } from '@/domain/farmer';
 import { matchUnitPreset, normalizedUnitPrice, unitPresetsFor } from '@/domain/units';
-import type { ProductCategory, ProductId, ProductType, SellingUnit } from '@/domain/types';
+import type { ImageRef, ProductCategory, ProductId, ProductType, SellingUnit } from '@/domain/types';
 import { CATEGORY_ORDER, useProductTypes } from '@/features/catalogue';
 import { centsToDollarsText, formatListingPrice, formatUnitPrice, parseDollars } from '@/lib/format';
 import { useMounted } from '@/lib/useMounted';
 import { fieldWords, failureWords } from './errors';
 import { ListingOverview } from './ListingOverview';
+import { PhotoField, photoError } from './PhotoField';
 import { monthName, presetLabel, unitCount, unitName } from './format';
 import { useCreateListing, useNow, useOwnListings, useRemoveListing, useSettings, useUpdateListing } from './hooks';
 
@@ -80,6 +81,9 @@ function Body({
   const [month, setMonth] = useState(months[0] ?? '');
   const [amount, setAmount] = useState('');
   const [amountUnit, setAmountUnit] = useState<SellingUnit | ''>('');
+  const [photo, setPhoto] = useState<ImageRef | null>(existing?.product.photo ?? null);
+  const [savedPhoto, setSavedPhoto] = useState<ReadonlySet<string>>(() => new Set(existing?.product.photo ? [existing.product.photo.src] : []));
+  const [preparing, setPreparing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -148,10 +152,12 @@ function Body({
       priceCents: cents!,
       presetId,
       licenceSelfConfirmed: licence,
+      photo,
     };
     try {
       if (existing) {
         await update.mutateAsync({ productId: existing.product.id, values: base });
+        setSavedPhoto(new Set(photo ? [photo.src] : []));
         setErrors({});
         setSaved(true);
       } else {
@@ -184,7 +190,7 @@ function Body({
     }
   }
 
-  const busy = create.isPending || update.isPending;
+  const busy = create.isPending || update.isPending || preparing;
   const amountUnits: SellingUnit[] = unitNow
     ? [unitNow, ...(type && (SELLING_UNITS as readonly string[]).includes(type.comparisonUnit) && type.comparisonUnit !== unitNow ? [type.comparisonUnit as SellingUnit] : [])]
     : [];
@@ -216,6 +222,19 @@ function Body({
 
         <Field label={words.name} hint={words.nameHint} value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} />
         <Field label={words.description} optionalLabel={words.amountOptional} multiline value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} />
+
+        <PhotoField
+          id="listing-photo"
+          legend={copy.dashboard.photos.listingLegend}
+          hint={copy.dashboard.photos.listingHint}
+          photos={photo ? [photo] : []}
+          max={1}
+          defaultAlt={title.trim() || type?.name || copy.dashboard.photos.listingLegend}
+          saved={savedPhoto}
+          onChange={(next) => setPhoto(next[0] ?? null)}
+          onBusyChange={setPreparing}
+          error={photoError(errors, 'photo')}
+        />
 
         {type ? (
           <ChoiceGroup

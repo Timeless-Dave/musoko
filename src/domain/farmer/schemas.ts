@@ -24,7 +24,35 @@ export const FARMER_LIMITS = {
   quantityMax: 100_000,
 } as const;
 
+/**
+ * Photos. A listing has one; a farm shows a few, the first one leading. The
+ * adapters shrink and re-encode every photo before it is stored, which also
+ * drops the camera's metadata, location included.
+ */
+export const PHOTO_LIMITS = {
+  farmPhotosMax: 6,
+  altMax: 160,
+  /** The longest side, in pixels, of a stored photo on the live service. */
+  liveMaxSide: 1600,
+  /** The demo keeps photos in the browser's own storage, which is small. */
+  demoMaxSide: 960,
+  /** A stored address: a data URL in the demo is long, a storage URL is not. */
+  srcMax: 400_000,
+  /** What the browser accepts from the camera roll before shrinking it. */
+  pickedBytesMax: 30 * 1024 * 1024,
+  /** What the server accepts after the browser shrank it. */
+  uploadBytesMax: 3 * 1024 * 1024,
+  /** Uploads one farm may make in an hour on the live service. */
+  uploadsPerHour: 40,
+} as const;
+
 export type FarmerFieldError =
+  | 'photo_alt_required'
+  | 'photo_alt_too_long'
+  | 'photo_not_allowed'
+  | 'photos_too_many'
+  | 'photo_unreadable'
+  | 'photo_too_large'
   | 'farm_name_required'
   | 'farm_name_too_long'
   | 'farmer_name_required'
@@ -71,6 +99,17 @@ export const SELLING_UNITS = [
   'pint', 'quart', 'half_gallon', 'gallon', 'bushel', 'pack',
 ] as const satisfies readonly SellingUnit[];
 
+// ---------------------------------------------------------------- photos
+
+/** One stored photo. Where it may come from is checked by the rules, not here. */
+export const photoSchema = z.object({
+  src: z.string().min(1, code('photo_not_allowed')).max(PHOTO_LIMITS.srcMax, code('photo_not_allowed')),
+  alt: z.string().trim().min(1, code('photo_alt_required')).max(PHOTO_LIMITS.altMax, code('photo_alt_too_long')),
+  width: z.number().int().positive().max(10_000),
+  height: z.number().int().positive().max(10_000),
+});
+export type PhotoInput = z.input<typeof photoSchema>;
+
 // ---------------------------------------------------------------- profile
 
 const profileShape = {
@@ -84,6 +123,8 @@ const profileShape = {
   /** Private. Never public, and kept apart from the profile. */
   streetAddress: z.string().trim().max(FARMER_LIMITS.addressMax, code('address_too_long')).nullable(),
   openToWholesale: z.boolean(),
+  /** Left out: the photos stay as they are. */
+  photos: z.array(photoSchema).max(PHOTO_LIMITS.farmPhotosMax, code('photos_too_many')).optional(),
 };
 
 function checkContact(
@@ -210,6 +251,8 @@ const listingShape = {
   /** A preset id for the product type, or "keep" to leave an older listing's unit alone. */
   presetId: z.string().min(1, code('unit_required')),
   licenceSelfConfirmed: z.boolean(),
+  /** Left out: the photo stays as it is. Null: no photo. */
+  photo: photoSchema.nullable().optional(),
 };
 
 export const listingUpdateSchema = z.object(listingShape);

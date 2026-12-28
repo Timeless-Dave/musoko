@@ -250,8 +250,8 @@ describe('other controls', () => {
     expect(counts.farmers_markets).toBe(15);
     expect(Object.keys(counts)).not.toContain('settings');
   });
-  it('rejects image upload until a later step', async () => {
+  it('refuses a photo it cannot read, with a code the form can show', async () => {
     const s = open(createMemoryStorage());
-    await expect(s.images.save(new Blob(['x']), { alt: 'x', maxWidth: 10 })).rejects.toMatchObject({ code: 'not_implemented' });
+    await expect(s.images.save(new Blob([]), { alt: 'x', maxWidth: 10 })).rejects.toMatchObject({ code: 'invalid', detail: { fields: { photo: 'photo_unreadable' } } });
   });
 });

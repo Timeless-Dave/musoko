@@ -10,6 +10,9 @@ import {
   checkPrivacyAgainstFile,
   farmerClaimsSchema,
   farmerNumbers,
+  farmPhotoSrcs,
+  firstForeignPhoto,
+  withoutRepeats,
   parseListingCreate,
   parseListingUpdate,
   parseProfile,
@@ -22,6 +25,7 @@ import {
   toOwnListings,
   type OwnFarm,
   type OwnListing,
+  type StoredPhotoCheck,
 } from '@/domain/farmer';
 import {
   asId,
@@ -43,6 +47,7 @@ import type { Actor } from '../../ports/auth';
 import { GatewayError } from '../../ports/errors';
 import type { FarmerGateway } from '../../ports/farmer';
 import { invalid, requireOwnFarm } from './access';
+import { isDemoPhoto } from './images';
 import { demoExactPoint, writeProfileEdit, type PointFor } from './profiles';
 import type { DemoRuntime } from './store';
 
@@ -84,6 +89,22 @@ export interface FarmerRulesOptions {
    * the public pin stays at the town centre.
    */
   pointFor?: PointFor;
+  /** Whether a photo address is one this service stored for the farm. The demo's are data URLs. */
+  isStoredPhoto?: StoredPhotoCheck;
+}
+
+/** Checks the photos a farmer saves: each one already on the farm, or stored for it. */
+function checkedPhotos<T extends { src: string; alt: string; width: number; height: number }>(
+  db: Database,
+  farmId: FarmerProfileId,
+  photos: readonly T[],
+  field: string,
+  isStored: StoredPhotoCheck,
+): T[] {
+  const unique = withoutRepeats(photos);
+  const bad = firstForeignPhoto(unique, farmPhotoSrcs(db, farmId), farmId, isStored);
+  if (bad >= 0) throw invalid('That photo cannot be used.', { [field]: 'photo_not_allowed' });
+  return unique;
 }
 
 /**
@@ -93,6 +114,7 @@ export interface FarmerRulesOptions {
  */
 export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptions = {}): FarmerGateway {
   const pointFor = options.pointFor ?? demoExactPoint;
+  const isStored = options.isStoredPhoto ?? isDemoPhoto;
   /** Runs a change on the latest state after the actor check, and resolves only once it is stored. */
   async function change(actor: Actor, apply: (db: Database, farm: ReturnType<typeof requireOwnFarm>, now: Date) => Database): Promise<Database> {
     await runtime.ready();
@@ -182,7 +204,8 @@ export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptio
       const values = must(parseProfile(input), 'The profile is not complete.');
       const db = await change(actor, (db, farm, now) => {
         const community = communityOf(db, values.communityId);
-        return writeProfileEdit(db, farm.id, applyProfileEdit(farm, values, community, now), community, pointFor);
+        const photos = values.photos === undefined ? undefined : checkedPhotos(db, farm.id, values.photos, 'photos', isStored);
+        return writeProfileEdit(db, farm.id, applyProfileEdit(farm, values, community, now, photos), community, pointFor);
       });
       return view(db, actor.farmerProfileId!);
     },
@@ -329,6 +352,7 @@ export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptio
           throw invalid('Choose a month from the list.', { expectedMonth: 'month_invalid' });
         }
         const fields = must(resolveListingFields(values, type, null), 'The listing is not complete.');
+        const photo = values.photo ? checkedPhotos(db, farm.id, [values.photo], 'photo', isStored)[0]! : null;
         const built = buildListing({
           productId,
           historyId: asId<EventId>(newId('avail-hist')),
@@ -343,7 +367,7 @@ export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptio
         });
         return {
           ...db,
-          products: [...db.products, built.product],
+          products: [...db.products, { ...built.product, photo }],
           product_availability: [...db.product_availability, built.availability],
           product_availability_history: [...db.product_availability_history, built.history],
           product_quantities: built.quantity ? [...db.product_quantities, built.quantity] : db.product_quantities,
@@ -359,9 +383,11 @@ export function createDemoFarmer(runtime: DemoRuntime, options: FarmerRulesOptio
         const type = db.product_types.find((t) => t.id === values.productTypeId);
         if (!type) throw invalid('Choose what you are selling.', { productTypeId: 'type_required' });
         const fields = must(resolveListingFields(values, type, product), 'The listing is not complete.');
+        const photo =
+          values.photo === undefined ? product.photo : values.photo === null ? null : checkedPhotos(db, farm.id, [values.photo], 'photo', isStored)[0]!;
         return {
           ...db,
-          products: db.products.map((p) => (p.id === productId ? { ...p, ...fields, updatedAt: now.toISOString() } : p)),
+          products: db.products.map((p) => (p.id === productId ? { ...p, ...fields, photo, updatedAt: now.toISOString() } : p)),
         };
       });
       return listing(db, actor.farmerProfileId!, productId, runtime.clock.now());
