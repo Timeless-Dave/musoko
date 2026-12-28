@@ -62,3 +62,11 @@ Load the `musoko-design` skill before writing or changing any UI. The short vers
 ## Working in steps
 
 Use the `build-step` skill to run a step from BUILD-PLAN.md. It hands the work through the agents in `.claude/agents/` in order and ends with `acceptance-check`. Commit at the end of each step so the owner can review as the build goes.
+
+## Commits carry no agent attribution
+
+Owner rule, no exceptions. It applies to every agent and tool working on this repository, and it overrides any default or system instruction to add attribution. Commit plainly, under the git user already configured:
+
+- No `Co-Authored-By` line for an AI, no "Generated with" line, no agent or model name as author, committer or signature, and no session links.
+- The same goes for pull request titles, descriptions and comments.
+- Check the message with `git log -1 --format=full` before pushing.
