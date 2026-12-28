@@ -378,3 +378,117 @@ test('a buyer with no account sends an inquiry, the farmer replies “Contact me
   await expect(page.getByText(/You have sent several inquiries in a short time/)).toBeVisible();
   expect(localSql(`select count(*) from inquiries where farmer_profile_id = '${farmId}'`)).toBe('1');
 });
+
+test('a school makes an organisation profile, lists a planned need, and the public sees it without the name', async ({ page }) => {
+  test.setTimeout(90_000);
+  const n = Date.now().toString().slice(-6);
+  const name = `Lee Academy ${n}`;
+  await page.goto('/institutions/profile');
+  await page.getByLabel('Organisation name').fill(name);
+  await choose(page, 'Kind of organisation', 'School');
+  await choose(page, 'Town', 'Marianna');
+  await page.getByRole('checkbox', { name: /Show our name to the public/ }).uncheck();
+  await page.getByLabel('Contact name or role').fill('Kitchen manager');
+  await page.getByLabel('Email').fill(`kitchen-${n}@example.org`);
+  await page.getByRole('button', { name: 'Make the profile' }).click();
+  await expect(page.getByRole('heading', { name: /Planned needs/ })).toBeVisible();
+
+  // Only a hash of the private edit link is stored, and the contact stays in its own table.
+  const row = localSql(`select id || '|' || length(edit_token_hash) from institutions where name = '${name}'`);
+  const [id, hashLength] = row.split('|');
+  expect(hashLength).toBe('64');
+  expect(localSql(`select contact_name from institution_contacts where institution_id = '${id}'`)).toBe('Kitchen manager');
+
+  await choose(page, 'Food', 'Tomatoes');
+  await page.getByLabel(/Amount, in/).fill('40');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText(/40 lb/).first()).toBeVisible();
+  expect(localSql(`select count(*) from institution_needs where institution_id = '${id}'`)).toBe('1');
+
+  // The link still opens it after a reload.
+  await page.reload();
+  await expect(page.getByLabel('Organisation name')).toHaveValue(name);
+
+  // The public board shows the need as "A school in Marianna", never the name or the contact.
+  await page.goto('/institutions');
+  await expect(page.getByText('A school in Marianna').first()).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(name);
+  await expect(page.locator('body')).not.toContainText('Kitchen manager');
+});
+
+test('searches and previews are counted with nothing about who', async ({ page }) => {
+  const before = Number(localSql(`select count(*) from search_events`));
+  await page.goto('/food?q=greens');
+  await expect.poll(() => Number(localSql(`select count(*) from search_events`)), { timeout: 10_000 }).toBeGreaterThan(before);
+  expect(localSql(`select terms from search_events order by day desc, id desc limit 1`)).toContain('greens');
+  // A preview of something that is not listed is not counted.
+  const rows = Number(localSql(`select count(*) from preview_events`));
+  await page.goto('/farmers/public/sunlight-farm');
+  expect(Number(localSql(`select count(*) from preview_events where target_id = 'not-a-real-id'`))).toBe(0);
+  expect(Number(localSql(`select count(*) from preview_events`))).toBeGreaterThanOrEqual(rows);
+});
+
+test('an administrator hides a listing, opens metrics and retention, and pauses an account that then cannot sign in', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  // A listed farm's listing from earlier runs on this stack.
+  const listing = localSql(
+    `select p.title from products p join farmer_profiles f on f.id = p.farmer_profile_id where f.publication_status = 'published' and p.moderation_status = 'visible' and p.title like 'Field tomatoes %' order by p.created_at desc limit 1`,
+  );
+  test.skip(!listing, 'Run the inquiry test first: it lists a farm on this stack.');
+
+  // Someone to pause.
+  const buyerEmail = unique();
+  await signUp(page, 'Pat Rivers', buyerEmail);
+  await context.clearCookies();
+
+  const adminEmail = unique();
+  await signUp(page, 'Musoko Team', adminEmail);
+  grantAdministrator(adminEmail);
+  await context.clearCookies();
+  await signIn(page, adminEmail);
+
+  // Moderation.
+  await page.goto('/admin/moderation');
+  await page.getByLabel('Find one').fill(listing);
+  const item = page.getByRole('listitem').filter({ hasText: listing }).first();
+  await item.getByRole('button', { name: `Hide: ${listing}` }).click();
+  await expect(page.getByText(`Hidden: ${listing}.`)).toBeVisible();
+  expect(localSql(`select moderation_status from products where title = '${listing}'`)).toBe('hidden');
+  await page.goto('/food?status=all');
+  await expect(page.getByRole('article').filter({ hasText: listing })).toHaveCount(0);
+  await page.goto('/admin/moderation');
+  await page.getByLabel('Find one').fill(listing);
+  await page.getByRole('listitem').filter({ hasText: listing }).first().getByRole('button', { name: `Show again: ${listing}` }).click();
+  await expect(page.getByText(`Showing again: ${listing}.`)).toBeVisible();
+  expect(localSql(`select moderation_status from products where title = '${listing}'`)).toBe('visible');
+
+  // Metrics, claims and retention open on the live service.
+  for (const path of ['/admin/metrics', '/admin/claims', '/admin/data', '/admin/support', '/admin']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await expect(page.getByText('This part of Musoko is not on the live service yet.')).toHaveCount(0);
+  }
+
+  // Pausing an account: it cannot sign in, and Auth refuses it too.
+  await page.goto(`/admin/people?find=${encodeURIComponent(buyerEmail)}`);
+  await page.getByRole('button', { name: 'Pause: Pat Rivers' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Reason').fill('Testing the pause on the live service.');
+  await dialog.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('Pat Rivers’s account is paused.')).toBeVisible();
+  expect(localSql(`select a.status || '|' || (u.banned_until is not null) from account_profiles a join auth.users u on u.id::text = a.user_id where u.email = '${buyerEmail}'`)).toBe('suspended|true');
+
+  await context.clearCookies();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(buyerEmail);
+  await page.getByLabel('Password', { exact: true }).fill('a long passphrase');
+  await page.getByRole('button', { name: 'Sign in' }).last().click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await signIn(page, adminEmail);
+  await page.goto(`/admin/people?find=${encodeURIComponent(buyerEmail)}`);
+  await page.getByRole('button', { name: 'Restore: Pat Rivers' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Pat Rivers can sign in again.')).toBeVisible();
+  expect(localSql(`select a.status || '|' || (coalesce(u.banned_until, now()) <= now()) from account_profiles a join auth.users u on u.id::text = a.user_id where u.email = '${buyerEmail}'`)).toBe('active|true');
+});

@@ -7,6 +7,7 @@ import { createLiveCatalogue } from './catalogue';
 import { createLiveAdmin } from './admin';
 import { createLiveFarmer } from './farmer';
 import { createLiveInquiries } from './inquiries';
+import { createLiveInstitutions } from './institutions';
 
 /**
  * Supabase. Built so far: sign-in, sign-up, onboarding, the person's own
@@ -29,25 +30,9 @@ export function createLiveServices(): Services {
     ...createLiveFarmer(),
     ...createLiveAdmin(),
     ...createLiveInquiries(),
-      listPublicInstitutions: notYet,
-      registerInstitution: notYet,
-      getOwnInstitution: notYet,
-      updateOwnInstitution: notYet,
-      addInstitutionNeed: notYet,
-      removeInstitutionNeed: notYet,
-      submitBulkRequest: notYet,
-      recordSearch: notYet,
-      recordPreviewOpen: notYet,
-      listClaimsForAdmin: notYet,
-      verifyClaim: notYet,
-      removeClaimVerification: notYet,
-      listModerationItems: notYet,
-      setModeration: notYet,
-      getPilotMetrics: notYet,
-      listNoResultSearches: notYet,
-      getRetentionView: notYet,
-      updateRetentionSettings: notYet,
-      runRetention: notYet,
+    ...createLiveInstitutions(),
+      recordSearch: async (input) => (await import('./server/analytics-actions')).recordSearchAction(input),
+      recordPreviewOpen: async (input) => (await import('./server/analytics-actions')).recordPreviewOpenAction(input),
   };
   return {
     mode: 'live',

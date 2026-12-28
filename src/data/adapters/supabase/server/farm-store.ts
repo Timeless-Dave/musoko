@@ -32,6 +32,17 @@ const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'in
   // The scheduled job only (rolling raw searches up into counts).
   search_events: 'service',
   aggregate_counts: 'service',
+  preview_events: 'service',
+  // The support desk only (an administrator answers a report).
+  // An organisation's own profile, through its private link (the runner keeps it to that one organisation).
+  institutions: 'service',
+  institution_contacts: 'service',
+  institution_needs: 'service',
+  support_tickets: 'service',
+  ticket_messages: 'service',
+  // An administrator's moderation only (the rows hold nothing but the moderation status when written).
+  farmers_markets: 'service',
+  pickup_locations: 'service',
   // Registration only: the account becomes a farmer's.
   user_roles: 'self',
   account_profiles: 'self',
@@ -60,6 +71,14 @@ const WRITE_ORDER: MappedTable[] = [
   'inbox_messages',
   'search_events',
   'aggregate_counts',
+  'preview_events',
+  'institutions',
+  'institution_contacts',
+  'institution_needs',
+  'support_tickets',
+  'ticket_messages',
+  'farmers_markets',
+  'pickup_locations',
 ];
 
 const EMPTY: Database = {

@@ -117,7 +117,14 @@ async function thread(db: SupabaseClient, actor: Actor, ticketId: TicketId): Pro
   };
 }
 
-const notYet = () => Promise.reject(new GatewayError('not_implemented', 'This part of Musoko is not on the live service yet.'));
+/** An administrator's support method, run on the server. The screen's actor is not sent. */
+const teamDesk =
+  (method: import('./server/support-runner').SupportAdminMethod) =>
+  async (_actor: unknown, ...args: unknown[]): Promise<never> => {
+    const result = await (await import('./server/support-actions')).supportAdminAction(method, args);
+    if (result.ok) return result.value as never;
+    throw new GatewayError(result.error.code, result.error.message, result.error.detail);
+  };
 
 export function createLiveAccounts(): SupportGateway {
   return {
@@ -241,11 +248,11 @@ export function createLiveAccounts(): SupportGateway {
       if (error) throw fromPg(error);
     },
 
-    // The team's queue and people list come with the administrator step.
-    listTicketsForAdmin: notYet,
-    getTicketForAdmin: notYet,
-    respondToTicket: notYet,
-    listPeopleForAdmin: notYet,
-    setAccountStatus: notYet,
+    // The team's queue and people list run on the server, for administrators only.
+    listTicketsForAdmin: teamDesk('listTicketsForAdmin'),
+    getTicketForAdmin: teamDesk('getTicketForAdmin'),
+    respondToTicket: teamDesk('respondToTicket'),
+    listPeopleForAdmin: teamDesk('listPeopleForAdmin'),
+    setAccountStatus: teamDesk('setAccountStatus'),
   };
 }

@@ -54,14 +54,14 @@ async function withInquiries(service: SupabaseClient, db: Database, inquiries: I
  * The public ways to get one farm's food (its pickup options and market links).
  * A snapshot for nobody holds no farm's own rows, so the farm being contacted is added.
  */
-async function withFarmOptions(service: SupabaseClient, db: Database, farmId: string): Promise<Database> {
+export async function withFarmOptions(service: SupabaseClient, db: Database, farmId: string): Promise<Database> {
   const byFarm = { eq: ['farmer_profile_id', farmId] as [string, string] };
   const [options, links] = await Promise.all([load(service, 'farmer_pickup_options', byFarm), load(service, 'farmer_market_links', byFarm)]);
   return { ...db, farmer_pickup_options: options, farmer_market_links: links };
 }
 
 /** The rate-limit key: a keyed hash of the sender's network address. The address is never stored. */
-async function senderKey(): Promise<string> {
+export async function senderKey(): Promise<string> {
   const list = await headers();
   const address = list.get('x-forwarded-for')?.split(',')[0]?.trim() || list.get('x-real-ip') || 'unknown';
   return createHmac('sha256', process.env.SUPABASE_SECRET_KEY ?? '').update(`inquiry:${address}`).digest('hex');
@@ -69,7 +69,7 @@ async function senderKey(): Promise<string> {
 
 const isString = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
 
-function checkSignals(value: unknown): InquirySignals {
+export function checkSignals(value: unknown): InquirySignals {
   const s = (value ?? {}) as Record<string, unknown>;
   if (!isString(s.honeypot, 500) || !isString(s.openedAt, 40) || !isString(s.sessionKey, 200)) {
     throw new GatewayError('spam_suspected', 'The spam check stopped this inquiry.');

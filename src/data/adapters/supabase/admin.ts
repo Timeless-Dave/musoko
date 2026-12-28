@@ -11,7 +11,7 @@ const adminAction: typeof import('./server/admin-actions').adminAction = async (
  * rules. The actor the screen passes is not sent: the server works out who is
  * calling, and refuses anyone who is not an administrator on record.
  */
-export function createLiveAdmin(): Pick<AdminGateway, AdminMethod> {
+export function createLiveAdmin(): AdminGateway {
   const remote =
     (method: AdminMethod) =>
     async (_actor: unknown, ...args: unknown[]) => {
@@ -28,5 +28,15 @@ export function createLiveAdmin(): Pick<AdminGateway, AdminMethod> {
     recordFarmReview: remote('recordFarmReview'),
     approveFarmRegistration: remote('approveFarmRegistration'),
     declineFarmRegistration: remote('declineFarmRegistration'),
+    listClaimsForAdmin: remote('listClaimsForAdmin'),
+    verifyClaim: remote('verifyClaim'),
+    removeClaimVerification: remote('removeClaimVerification'),
+    listModerationItems: remote('listModerationItems'),
+    setModeration: remote('setModeration'),
+    getPilotMetrics: remote('getPilotMetrics'),
+    listNoResultSearches: remote('listNoResultSearches'),
+    getRetentionView: remote('getRetentionView'),
+    updateRetentionSettings: remote('updateRetentionSettings'),
+    runRetention: remote('runRetention'),
   };
 }
