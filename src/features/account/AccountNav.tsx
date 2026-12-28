@@ -7,6 +7,7 @@ import { ChartLineUp, EnvelopeSimple, GearSix, Lifebuoy, Plant, SquaresFour } fr
 import { copy } from '@/content/copy';
 import { unreadCount } from '@/domain/support';
 import { useSession } from '@/features/auth';
+import { useMounted } from '@/lib/useMounted';
 import { useInbox } from './hooks';
 
 const words = copy.account.nav;
@@ -19,8 +20,13 @@ interface NavLink {
 }
 
 function useLinks(): NavLink[] {
-  const { data: session } = useSession();
-  const { data: inbox } = useInbox();
+  // The query cache may be filled before these links hydrate. Until mounted,
+  // render what the server rendered: no session and no inbox.
+  const mounted = useMounted();
+  const sessionQuery = useSession();
+  const inboxQuery = useInbox();
+  const session = mounted ? sessionQuery.data : undefined;
+  const inbox = mounted ? inboxQuery.data : undefined;
   const unread = inbox ? unreadCount(inbox) : 0;
   const links: NavLink[] = [
     { href: '/account', label: words.overview, icon: SquaresFour, count: 0 },
