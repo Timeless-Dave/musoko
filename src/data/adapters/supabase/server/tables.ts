@@ -226,6 +226,28 @@ export const TABLES = {
       request_group: v.requestGroup ?? null,
     }),
   }),
+  // PRIVATE: the buyer's name, phone, email and message. Server only, never sent to a browser except the farmer's own inbox.
+  inquiry_buyer_contacts: map<Database['inquiry_buyer_contacts'][number]>({
+    table: 'inquiry_buyer_contacts', key: ['inquiry_id'], columns: '*',
+    fromRow: (r) =>
+      ({ inquiryId: r.inquiry_id, name: r.name, phone: n(r.phone), email: n(r.email), message: r.message ?? '', organisation: n(r.organisation) }) as never,
+    toRow: (v) => ({
+      inquiry_id: v.inquiryId, name: v.name, phone: v.phone, email: v.email, message: v.message, organisation: v.organisation ?? null,
+    }),
+  }),
+  inquiry_replies: map<Database['inquiry_replies'][number]>({
+    table: 'inquiry_replies', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({ id: r.id, inquiryId: r.inquiry_id, kind: r.kind, message: n(r.message), phoneShared: Boolean(r.phone_shared), createdAt: r.created_at }) as never,
+    toRow: (v) => ({
+      id: v.id, inquiry_id: v.inquiryId, kind: v.kind, message: v.message, phone_shared: v.phoneShared, created_at: v.createdAt,
+    }),
+  }),
+  inquiry_folders: map<Database['inquiry_folders'][number]>({
+    table: 'inquiry_folders', key: ['inquiry_id'], columns: '*',
+    fromRow: (r) => ({ inquiryId: r.inquiry_id, folder: r.folder, updatedAt: r.updated_at }) as never,
+    toRow: (v) => ({ inquiry_id: v.inquiryId, folder: v.folder, updated_at: v.updatedAt }),
+  }),
   inquiry_outcomes: map<Database['inquiry_outcomes'][number]>({
     table: 'inquiry_outcomes', key: ['inquiry_id'], columns: '*',
     fromRow: (r) => ({ inquiryId: r.inquiry_id, outcome: r.outcome, recordedAt: r.recorded_at }) as never,

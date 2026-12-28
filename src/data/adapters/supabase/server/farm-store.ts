@@ -9,7 +9,7 @@ import { keyOf, TABLES, type MappedTable } from './tables';
 type Row = Record<string, unknown>;
 
 /** Tables a farmer's own actions may change, and how a row is tied to the farm. */
-const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'self'>> = {
+const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'inquiry' | 'self'>> = {
   farmer_profiles: 'farm_id',
   farm_public_locations: 'farm',
   farm_private_locations: 'farm',
@@ -22,6 +22,11 @@ const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'se
   product_availability_history: 'product',
   product_quantities: 'product',
   inquiries: 'farm',
+  // Tied to an inquiry sent to the farm.
+  inquiry_buyer_contacts: 'inquiry',
+  inquiry_replies: 'inquiry',
+  inquiry_outcomes: 'inquiry',
+  inquiry_folders: 'inquiry',
   // Registration only: the account becomes a farmer's.
   user_roles: 'self',
   account_profiles: 'self',
@@ -43,6 +48,10 @@ const WRITE_ORDER: MappedTable[] = [
   'product_availability_history',
   'product_quantities',
   'inquiries',
+  'inquiry_buyer_contacts',
+  'inquiry_replies',
+  'inquiry_outcomes',
+  'inquiry_folders',
 ];
 
 const EMPTY: Database = {
@@ -56,7 +65,7 @@ const EMPTY: Database = {
 };
 
 /** One column equal to a value, or in a list. Enough for every read here. */
-type Filter = { eq: [string, string] } | { in: [string, string[]] };
+export type Filter = { eq: [string, string] } | { in: [string, string[]] };
 
 async function rows(db: SupabaseClient, table: MappedTable, filter?: Filter): Promise<Row[]> {
   const base = db.from(TABLES[table].table).select(TABLES[table].columns);
@@ -66,7 +75,7 @@ async function rows(db: SupabaseClient, table: MappedTable, filter?: Filter): Pr
   return (data ?? []) as unknown as Row[];
 }
 
-const load = async <T extends MappedTable>(db: SupabaseClient, table: T, filter?: Filter) =>
+export const load = async <T extends MappedTable>(db: SupabaseClient, table: T, filter?: Filter) =>
   (await rows(db, table, filter)).map((r) => TABLES[table].fromRow(r)) as unknown as Database[T];
 
 export interface FarmSnapshot {
@@ -167,6 +176,9 @@ export function plannedWrites(
 ): TableChange[] {
   const before = snapshot.db;
   const changes: TableChange[] = [];
+  const ownInquiries = new Set(
+    [...before.inquiries, ...after.inquiries].filter((i) => i.farmerProfileId === farmId).map((i) => i.id as string),
+  );
   const ownProducts = new Set(
     [...before.products, ...after.products].filter((p) => p.farmerProfileId === farmId).map((p) => p.id as string),
   );
@@ -190,6 +202,8 @@ export function plannedWrites(
           return r.farmer_profile_id === farmId;
         case 'product':
           return ownProducts.has(r.product_id as string);
+        case 'inquiry':
+          return ownInquiries.has(r.inquiry_id as string);
         case 'self':
           return r.user_id === snapshot.userId;
         default:

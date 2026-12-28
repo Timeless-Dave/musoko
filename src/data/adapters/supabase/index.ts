@@ -6,6 +6,7 @@ import { createLiveAuth } from './auth';
 import { createLiveCatalogue } from './catalogue';
 import { createLiveAdmin } from './admin';
 import { createLiveFarmer } from './farmer';
+import { createLiveInquiries } from './inquiries';
 
 /**
  * Supabase. Built so far: sign-in, sign-up, onboarding, the person's own
@@ -27,6 +28,7 @@ export function createLiveServices(): Services {
     ...createLiveAccounts(),
     ...createLiveFarmer(),
     ...createLiveAdmin(),
+    ...createLiveInquiries(),
       listPublicInstitutions: notYet,
       registerInstitution: notYet,
       getOwnInstitution: notYet,
@@ -36,12 +38,6 @@ export function createLiveServices(): Services {
       submitBulkRequest: notYet,
       recordSearch: notYet,
       recordPreviewOpen: notYet,
-      submitInquiry: notYet,
-      getBuyerInquiry: notYet,
-      listInquiriesForActor: notYet,
-      replyToInquiry: notYet,
-      recordInquiryOutcome: notYet,
-      fileInquiry: notYet,
       listClaimsForAdmin: notYet,
       verifyClaim: notYet,
       removeClaimVerification: notYet,
