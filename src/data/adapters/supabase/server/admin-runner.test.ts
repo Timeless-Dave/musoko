@@ -28,7 +28,7 @@ describe('runAdminMethod', () => {
   });
 
   it('refuses a method that is not on the list', async () => {
-    await expect(runAdminMethod('runRetention' as AdminMethod, [])).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(runAdminMethod('deleteEverything' as AdminMethod, [])).rejects.toMatchObject({ code: 'forbidden' });
     expect(actor).not.toHaveBeenCalled();
   });
 });

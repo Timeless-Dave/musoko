@@ -1,6 +1,8 @@
 import { isPubliclyVisible } from '../privacy';
 import type {
   Database,
+  InboxMessage,
+  InboxMessageId,
   Inquiry,
   InquiryClosedReason,
   InquiryFolder,
@@ -133,5 +135,36 @@ export function toInquiryRecord(db: Database, inquiry: Inquiry): InquiryRecord {
     reply: latestReply(db, inquiry),
     outcome: db.inquiry_outcomes.find((o) => o.inquiryId === inquiry.id) ?? null,
     folder: (db.inquiry_folders ?? []).find((f) => f.inquiryId === inquiry.id)?.folder ?? 'inbox',
+  };
+}
+
+/**
+ * The farmer's inbox line about one inquiry: "New inquiry" when it arrives, or
+ * the reminder while it waits. It names what was asked about and nothing else:
+ * no buyer name, phone, email or message (those stay in the inquiry itself).
+ * Null when the farm has no account to hear it (a profile Musoko started).
+ */
+export function farmerInquiryLine(
+  db: Pick<Database, 'farmer_profiles' | 'products' | 'product_types'>,
+  inquiry: Inquiry,
+  kind: 'inquiry_received' | 'inquiry_reminder',
+  id: InboxMessageId,
+  now: Date,
+): InboxMessage | null {
+  const farm = db.farmer_profiles.find((f) => f.id === inquiry.farmerProfileId);
+  if (!farm?.userId) return null;
+  const product = inquiry.productId ? db.products.find((p) => p.id === inquiry.productId) : undefined;
+  const type = inquiry.productTypeId ? db.product_types.find((t) => t.id === inquiry.productTypeId) : undefined;
+  return {
+    id,
+    userId: farm.userId,
+    kind,
+    ticketId: null,
+    ticketReference: null,
+    ticketTitle: null,
+    status: null,
+    excerpt: product?.title ?? type?.name ?? null,
+    createdAt: now.toISOString(),
+    readAt: null,
   };
 }

@@ -9,7 +9,7 @@ import { keyOf, TABLES, type MappedTable } from './tables';
 type Row = Record<string, unknown>;
 
 /** Tables a farmer's own actions may change, and how a row is tied to the farm. */
-const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'self'>> = {
+const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'inquiry' | 'farm_owner' | 'self' | 'service'>> = {
   farmer_profiles: 'farm_id',
   farm_public_locations: 'farm',
   farm_private_locations: 'farm',
@@ -22,6 +22,27 @@ const WRITABLE: Partial<Record<MappedTable, 'farm' | 'farm_id' | 'product' | 'se
   product_availability_history: 'product',
   product_quantities: 'product',
   inquiries: 'farm',
+  // Tied to an inquiry sent to the farm.
+  inquiry_buyer_contacts: 'inquiry',
+  inquiry_replies: 'inquiry',
+  inquiry_outcomes: 'inquiry',
+  inquiry_folders: 'inquiry',
+  // A notice to the farm's own account (a new inquiry, a reminder).
+  inbox_messages: 'farm_owner',
+  // The scheduled job only (rolling raw searches up into counts).
+  search_events: 'service',
+  aggregate_counts: 'service',
+  preview_events: 'service',
+  // The support desk only (an administrator answers a report).
+  // An organisation's own profile, through its private link (the runner keeps it to that one organisation).
+  institutions: 'service',
+  institution_contacts: 'service',
+  institution_needs: 'service',
+  support_tickets: 'service',
+  ticket_messages: 'service',
+  // An administrator's moderation only (the rows hold nothing but the moderation status when written).
+  farmers_markets: 'service',
+  pickup_locations: 'service',
   // Registration only: the account becomes a farmer's.
   user_roles: 'self',
   account_profiles: 'self',
@@ -43,6 +64,21 @@ const WRITE_ORDER: MappedTable[] = [
   'product_availability_history',
   'product_quantities',
   'inquiries',
+  'inquiry_buyer_contacts',
+  'inquiry_replies',
+  'inquiry_outcomes',
+  'inquiry_folders',
+  'inbox_messages',
+  'search_events',
+  'aggregate_counts',
+  'preview_events',
+  'institutions',
+  'institution_contacts',
+  'institution_needs',
+  'support_tickets',
+  'ticket_messages',
+  'farmers_markets',
+  'pickup_locations',
 ];
 
 const EMPTY: Database = {
@@ -56,7 +92,7 @@ const EMPTY: Database = {
 };
 
 /** One column equal to a value, or in a list. Enough for every read here. */
-type Filter = { eq: [string, string] } | { in: [string, string[]] };
+export type Filter = { eq: [string, string] } | { in: [string, string[]] };
 
 async function rows(db: SupabaseClient, table: MappedTable, filter?: Filter): Promise<Row[]> {
   const base = db.from(TABLES[table].table).select(TABLES[table].columns);
@@ -66,7 +102,7 @@ async function rows(db: SupabaseClient, table: MappedTable, filter?: Filter): Pr
   return (data ?? []) as unknown as Row[];
 }
 
-const load = async <T extends MappedTable>(db: SupabaseClient, table: T, filter?: Filter) =>
+export const load = async <T extends MappedTable>(db: SupabaseClient, table: T, filter?: Filter) =>
   (await rows(db, table, filter)).map((r) => TABLES[table].fromRow(r)) as unknown as Database[T];
 
 export interface FarmSnapshot {
@@ -163,17 +199,31 @@ export function plannedWrites(
   snapshot: FarmSnapshot,
   after: Database,
   farmId: FarmerProfileId | null,
-  options: { allowAccount: boolean; tables?: readonly MappedTable[] },
+  /**
+   * `allowAccount`: registration may change the caller's own role and account.
+   * `tables`: the only tables this caller may change.
+   * `service`: the scheduled job, which works across every farm; it still keeps to `tables`.
+   */
+  options: { allowAccount: boolean; tables?: readonly MappedTable[]; service?: boolean },
 ): TableChange[] {
   const before = snapshot.db;
   const changes: TableChange[] = [];
+  const farmOwner = before.farmer_profiles.find((f) => f.id === farmId)?.userId ?? null;
+  const ownInquiries = new Set(
+    [...before.inquiries, ...after.inquiries].filter((i) => i.farmerProfileId === farmId).map((i) => i.id as string),
+  );
   const ownProducts = new Set(
     [...before.products, ...after.products].filter((p) => p.farmerProfileId === farmId).map((p) => p.id as string),
   );
 
   for (const table of Object.keys(TABLES) as MappedTable[]) {
     if (before[table] === after[table]) continue;
-    if (isReadOnly(table) || (WRITABLE[table] === 'self' && !options.allowAccount) || (options.tables && !options.tables.includes(table))) {
+    if (
+      isReadOnly(table) ||
+      (WRITABLE[table] === 'self' && !options.allowAccount) ||
+      (WRITABLE[table] === 'service' && !options.service) ||
+      (options.tables && !options.tables.includes(table))
+    ) {
       throw new GatewayError('forbidden', `This action tried to change ${table}.`);
     }
     const beforeRows = new Map(toRows(table, before[table] as unknown[]).map((r) => [keyOf(table, r), r]));
@@ -190,12 +240,20 @@ export function plannedWrites(
           return r.farmer_profile_id === farmId;
         case 'product':
           return ownProducts.has(r.product_id as string);
+        case 'inquiry':
+          return ownInquiries.has(r.inquiry_id as string);
+        case 'farm_owner':
+          return farmOwner !== null && r.user_id === farmOwner;
         case 'self':
           return r.user_id === snapshot.userId;
         default:
           return false;
       }
     };
+    if (options.service) {
+      changes.push({ table, upserts, deletes });
+      continue;
+    }
     if (farmId === null && WRITABLE[table] !== 'self' && table !== 'farmer_profiles') {
       // Before a farm exists only registration writes; it sets farmId first.
       throw new GatewayError('forbidden', 'There is no farm on this account.');

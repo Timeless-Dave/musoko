@@ -18,6 +18,7 @@ export function useLogSearch(
     const key = JSON.stringify({ rawTerms, filters, communityId, resultCount });
     if (lastKey.current === key) return;
     lastKey.current = key;
-    void services.gateway.recordSearch({ rawTerms, filters, communityId, resultCount });
+    // Counting a search never gets in the buyer's way: a failure is dropped.
+    void services.gateway.recordSearch({ rawTerms, filters, communityId, resultCount }).catch(() => undefined);
   }, [rawTerms, filters, communityId, resultCount]);
 }

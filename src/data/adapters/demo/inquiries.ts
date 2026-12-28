@@ -4,6 +4,7 @@ import {
   buildReply,
   canRecordOutcome,
   checkInquiryAbuse,
+  farmerInquiryLine,
   inquiryAfterReply,
   inquiryAfterRecordedOutcome,
   inquiryRequestSchema,
@@ -16,7 +17,7 @@ import {
   type InquiryRequest,
 } from '@/domain/inquiry';
 import { runScheduledJobs, type JobEvent } from '@/domain/jobs';
-import { asId, type Database, type Inquiry, type InquiryBuyerContact, type InquiryId } from '@/domain/types';
+import { asId, type Database, type InboxMessageId, type Inquiry, type InquiryBuyerContact, type InquiryId } from '@/domain/types';
 import { newId, newToken } from '@/lib/ids';
 import {
   buyerClosedNotice,
@@ -120,10 +121,13 @@ export function createDemoInquiries(
           product: targets.product,
           option: targets.option,
         });
+        // The farmer's inbox says a question arrived, naming only what it is about.
+        const line = farmerInquiryLine(state.db, built.inquiry, 'inquiry_received', asId<InboxMessageId>(newId('inbox')), now);
         const db: Database = {
           ...state.db,
           inquiries: [...state.db.inquiries, built.inquiry],
           inquiry_buyer_contacts: [...state.db.inquiry_buyer_contacts, built.contact],
+          inbox_messages: line ? [...state.db.inbox_messages, line] : state.db.inbox_messages,
         };
         created.value = { ...built, db };
         return { ...state, db, inquiryAttempts: [...recent, { key: signals.sessionKey, at: now.toISOString() }] };
@@ -266,7 +270,15 @@ export function createDemoInquiries(
         const result = runScheduledJobs(state.db, now, state.db.settings);
         events = result.events;
         snapshot = state.db;
-        return result.events.length ? { ...state, db: result.db } : state;
+        if (result.events.length === 0) return state;
+        // A reminder also lands in the farmer's inbox.
+        const lines = result.events.flatMap((event) => {
+          if (event.kind !== 'reminder') return [];
+          const inquiry = state.db.inquiries.find((i) => i.id === event.inquiryId);
+          const line = inquiry ? farmerInquiryLine(state.db, inquiry, 'inquiry_reminder', asId<InboxMessageId>(newId('inbox')), now) : null;
+          return line ? [line] : [];
+        });
+        return { ...state, db: { ...result.db, inbox_messages: [...result.db.inbox_messages, ...lines] } };
       });
 
       // Notices use the rows as they were before the run, because a long-closed inquiry loses its contact row in the same run.

@@ -1,6 +1,7 @@
 import {
   buildInquiry,
   checkInquiryAbuse,
+  farmerInquiryLine,
   formatPhone,
   pruneAttempts,
   resolveInquiryTargets,
@@ -16,6 +17,7 @@ import {
 import {
   asId,
   type CommunityId,
+  type InboxMessageId,
   type Database,
   type Inquiry,
   type InquiryBuyerContact,
@@ -222,12 +224,18 @@ export function createDemoInstitutions(runtime: DemoRuntime, notifications: Noti
           };
         });
         made.push(...built);
+        // Each farmer's inbox hears about their part of the order, naming only what it is about.
+        const lines = built.flatMap((b) => {
+          const line = farmerInquiryLine(state.db, b.inquiry, 'inquiry_received', asId<InboxMessageId>(newId('inbox')), now);
+          return line ? [line] : [];
+        });
         return {
           ...state,
           db: {
             ...state.db,
             inquiries: [...state.db.inquiries, ...built.map((b) => b.inquiry)],
             inquiry_buyer_contacts: [...state.db.inquiry_buyer_contacts, ...built.map((b) => b.contact)],
+            inbox_messages: [...state.db.inbox_messages, ...lines],
           },
           inquiryAttempts: [...recent, { key: signals.sessionKey, at: now.toISOString() }],
         };

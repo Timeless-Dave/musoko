@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import type { Coordinates, Database } from '@/domain/types';
 import { parsePoint } from '../catalogue';
 
@@ -22,6 +23,8 @@ export interface TableMap<T> {
 
 const n = <T>(v: unknown) => (v ?? null) as T | null;
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+/** The stored form of a private edit link's token. */
+export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 /** EWKT that PostgREST accepts for a geography column. */
 export const ewkt = (p: Coordinates) => `SRID=4326;POINT(${p.lng} ${p.lat})`;
 const pointOrNull = (v: unknown) => (v === null || v === undefined ? null : parsePoint(v));
@@ -156,9 +159,8 @@ export const TABLES = {
         schedule: r.schedule ?? [], seasonNote: r.season_note, contactPhone: n(r.contact_phone), contactEmail: n(r.contact_email),
         directionsUrl: r.directions_url, moderationStatus: r.moderation_status, isDemo: r.is_demo, website: n(r.website), sources: r.sources ?? [],
       }) as never,
-    toRow: () => {
-      throw new Error('Farmers markets are not written from the farm store.');
-    },
+    // Only moderation is ever written (an administrator hides or shows a market); an upsert leaves every other column as it is.
+    toRow: (v) => ({ id: v.id, moderation_status: v.moderationStatus }),
   }),
   farmer_market_links: map<Database['farmer_market_links'][number]>({
     table: 'farmer_market_links', key: ['farmer_profile_id', 'market_id'], columns: '*',
@@ -172,9 +174,8 @@ export const TABLES = {
         id: r.id, slug: r.slug, name: r.name, communityId: r.community_id, town: r.town, point: parsePoint(r.point),
         description: r.description, moderationStatus: r.moderation_status, isDemo: r.is_demo, isConfirmed: r.is_confirmed,
       }) as never,
-    toRow: () => {
-      throw new Error('Pickup locations are not written from the farm store.');
-    },
+    // Only moderation is ever written, as for markets.
+    toRow: (v) => ({ id: v.id, moderation_status: v.moderationStatus }),
   }),
   farmer_pickup_options: map<Database['farmer_pickup_options'][number]>({
     table: 'farmer_pickup_options', key: ['id'], columns: '*',
@@ -226,6 +227,74 @@ export const TABLES = {
       request_group: v.requestGroup ?? null,
     }),
   }),
+  aggregate_counts: map<Database['aggregate_counts'][number]>({
+    table: 'aggregate_counts', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({
+        id: r.id, metric: r.metric, periodStart: r.period_start, periodEnd: r.period_end, productTypeId: n(r.product_type_id),
+        communityId: n(r.community_id), pickupLocationId: n(r.pickup_location_id), marketId: n(r.market_id), count: Number(r.count),
+      }) as never,
+    toRow: (v) => ({
+      id: v.id, metric: v.metric, period_start: v.periodStart, period_end: v.periodEnd, product_type_id: v.productTypeId,
+      community_id: v.communityId, pickup_location_id: v.pickupLocationId, market_id: v.marketId, count: v.count,
+    }),
+  }),
+  support_tickets: map<Database['support_tickets'][number]>({
+    table: 'support_tickets', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({
+        id: r.id, reference: r.reference, userId: r.user_id, category: r.category, title: r.title, status: r.status, priority: r.priority,
+        about: r.about_kind ? { kind: r.about_kind, id: r.about_id ?? '', label: r.about_label ?? '' } : null,
+        createdAt: r.created_at, updatedAt: r.updated_at, resolvedAt: n(r.resolved_at),
+      }) as never,
+    toRow: (v) => ({
+      id: v.id, reference: v.reference, user_id: v.userId, category: v.category, title: v.title, status: v.status, priority: v.priority,
+      about_kind: v.about?.kind ?? null, about_id: v.about?.id ?? null, about_label: v.about?.label ?? null,
+      created_at: v.createdAt, updated_at: v.updatedAt, resolved_at: v.resolvedAt,
+    }),
+  }),
+  ticket_messages: map<Database['ticket_messages'][number]>({
+    table: 'ticket_messages', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({ id: r.id, ticketId: r.ticket_id, authorId: r.author_id, from: r.from, body: r.body ?? '', statusChange: n(r.status_change), createdAt: r.created_at }) as never,
+    toRow: (v) => ({
+      id: v.id, ticket_id: v.ticketId, author_id: v.authorId, from: v.from, body: v.body, status_change: v.statusChange, created_at: v.createdAt,
+    }),
+  }),
+  inbox_messages: map<Database['inbox_messages'][number]>({
+    table: 'inbox_messages', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({
+        id: r.id, userId: r.user_id, kind: r.kind, ticketId: n(r.ticket_id), ticketReference: n(r.ticket_reference),
+        ticketTitle: n(r.ticket_title), status: n(r.status), excerpt: n(r.excerpt), createdAt: r.created_at, readAt: n(r.read_at),
+      }) as never,
+    toRow: (v) => ({
+      id: v.id, user_id: v.userId, kind: v.kind, ticket_id: v.ticketId, ticket_reference: v.ticketReference,
+      ticket_title: v.ticketTitle, status: v.status, excerpt: v.excerpt, created_at: v.createdAt, read_at: v.readAt,
+    }),
+  }),
+  // PRIVATE: the buyer's name, phone, email and message. Server only, never sent to a browser except the farmer's own inbox.
+  inquiry_buyer_contacts: map<Database['inquiry_buyer_contacts'][number]>({
+    table: 'inquiry_buyer_contacts', key: ['inquiry_id'], columns: '*',
+    fromRow: (r) =>
+      ({ inquiryId: r.inquiry_id, name: r.name, phone: n(r.phone), email: n(r.email), message: r.message ?? '', organisation: n(r.organisation) }) as never,
+    toRow: (v) => ({
+      inquiry_id: v.inquiryId, name: v.name, phone: v.phone, email: v.email, message: v.message, organisation: v.organisation ?? null,
+    }),
+  }),
+  inquiry_replies: map<Database['inquiry_replies'][number]>({
+    table: 'inquiry_replies', key: ['id'], columns: '*',
+    fromRow: (r) =>
+      ({ id: r.id, inquiryId: r.inquiry_id, kind: r.kind, message: n(r.message), phoneShared: Boolean(r.phone_shared), createdAt: r.created_at }) as never,
+    toRow: (v) => ({
+      id: v.id, inquiry_id: v.inquiryId, kind: v.kind, message: v.message, phone_shared: v.phoneShared, created_at: v.createdAt,
+    }),
+  }),
+  inquiry_folders: map<Database['inquiry_folders'][number]>({
+    table: 'inquiry_folders', key: ['inquiry_id'], columns: '*',
+    fromRow: (r) => ({ inquiryId: r.inquiry_id, folder: r.folder, updatedAt: r.updated_at }) as never,
+    toRow: (v) => ({ inquiry_id: v.inquiryId, folder: v.folder, updated_at: v.updatedAt }),
+  }),
   inquiry_outcomes: map<Database['inquiry_outcomes'][number]>({
     table: 'inquiry_outcomes', key: ['inquiry_id'], columns: '*',
     fromRow: (r) => ({ inquiryId: r.inquiry_id, outcome: r.outcome, recordedAt: r.recorded_at }) as never,
@@ -238,16 +307,15 @@ export const TABLES = {
         id: r.id, day: r.day, terms: r.terms, matchedProductTypeId: n(r.matched_product_type_id), filters: r.filters ?? {},
         communityId: n(r.community_id), resultCount: Number(r.result_count),
       }) as never,
-    toRow: () => {
-      throw new Error('Search events are not written from the farm store.');
-    },
+    toRow: (v) => ({
+      id: v.id, day: v.day, terms: v.terms, matched_product_type_id: v.matchedProductTypeId, filters: v.filters,
+      community_id: v.communityId, result_count: v.resultCount,
+    }),
   }),
   preview_events: map<Database['preview_events'][number]>({
     table: 'preview_events', key: ['id'], columns: '*',
     fromRow: (r) => ({ id: r.id, day: r.day, targetKind: r.target_kind, targetId: r.target_id, surface: r.surface, count: Number(r.count) }) as never,
-    toRow: () => {
-      throw new Error('Preview events are not written from the farm store.');
-    },
+    toRow: (v) => ({ id: v.id, day: v.day, target_kind: v.targetKind, target_id: v.targetId, surface: v.surface, count: v.count }),
   }),
   institutions: map<Database['institutions'][number]>({
     table: 'institutions', key: ['id'], columns: '*',
@@ -256,9 +324,12 @@ export const TABLES = {
         id: r.id, slug: r.slug, name: r.name, kind: r.kind, communityId: r.community_id, about: r.about, receivingNote: r.receiving_note,
         showName: r.show_name, editToken: '', isDemo: r.is_demo, createdAt: r.created_at, updatedAt: r.updated_at,
       }) as never,
-    toRow: () => {
-      throw new Error('Institutions are not written from the farm store.');
-    },
+    // The edit link's token is stored only as a hash. A row read back has no token, so writing it leaves the hash as it is.
+    toRow: (v) => ({
+      id: v.id, slug: v.slug, name: v.name, kind: v.kind, community_id: v.communityId, about: v.about, receiving_note: v.receivingNote,
+      show_name: v.showName, is_demo: v.isDemo, created_at: v.createdAt, updated_at: v.updatedAt,
+      ...(v.editToken ? { edit_token_hash: tokenHash(v.editToken) } : {}),
+    }),
   }),
   institution_needs: map<Database['institution_needs'][number]>({
     table: 'institution_needs', key: ['id'], columns: '*',
@@ -267,9 +338,16 @@ export const TABLES = {
         id: r.id, institutionId: r.institution_id, productTypeId: r.product_type_id, amount: Number(r.amount), cadence: r.cadence,
         startMonth: r.start_month, endMonth: r.end_month, note: r.note, createdAt: r.created_at,
       }) as never,
-    toRow: () => {
-      throw new Error('Institution needs are not written from the farm store.');
-    },
+    toRow: (v) => ({
+      id: v.id, institution_id: v.institutionId, product_type_id: v.productTypeId, amount: v.amount, cadence: v.cadence,
+      start_month: v.startMonth, end_month: v.endMonth, note: v.note, created_at: v.createdAt,
+    }),
+  }),
+  // PRIVATE: who to call at the organisation.
+  institution_contacts: map<Database['institution_contacts'][number]>({
+    table: 'institution_contacts', key: ['institution_id'], columns: '*',
+    fromRow: (r) => ({ institutionId: r.institution_id, contactName: r.contact_name, phone: n(r.phone), email: n(r.email) }) as never,
+    toRow: (v) => ({ institution_id: v.institutionId, contact_name: v.contactName, phone: v.phone, email: v.email }),
   }),
 } satisfies Partial<{ [K in TableKey]: TableMap<Database[K] extends (infer U)[] ? U : never> }>;
 

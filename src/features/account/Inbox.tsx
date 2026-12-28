@@ -12,6 +12,8 @@ import { inboxWords } from './words';
 
 const words = copy.inbox;
 
+const isInquiryLine = (m: InboxMessage) => m.kind === 'inquiry_received' || m.kind === 'inquiry_reminder';
+
 /** Every update from Musoko, newest first. Opening a line marks it read and goes to its report. */
 export function InboxPage() {
   const router = useRouter();
@@ -24,6 +26,7 @@ export function InboxPage() {
   async function open(m: InboxMessage) {
     if (m.readAt === null) await mark.mutateAsync([m.id]).catch(() => undefined);
     if (m.ticketId) router.push(`/account/support/${m.ticketId}`);
+    else if (isInquiryLine(m)) router.push('/dashboard/inquiries');
   }
 
   return (
@@ -58,6 +61,7 @@ export function InboxPage() {
                     <span>{formatDate(m.createdAt)}</span>
                     {unreadLine ? <span className="inbox-line__unread">{words.unreadMark}</span> : null}
                     {m.ticketId ? <span>{words.open}</span> : null}
+                    {isInquiryLine(m) ? <span>{words.openInquiries}</span> : null}
                   </MetaLine>
                 </button>
               </li>

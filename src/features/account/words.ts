@@ -16,6 +16,10 @@ export function inboxWords(m: InboxMessage): { title: string; body: string | nul
       return { title: lines.ticket_reply(ref).title, body: m.excerpt };
     case 'ticket_status':
       return { title: lines.ticket_status(ref, STATUSES[m.status as TicketStatus] ?? '').title, body: m.ticketTitle ? `“${m.ticketTitle}”` : null };
+    case 'inquiry_received':
+      return lines.inquiry_received(m.excerpt);
+    case 'inquiry_reminder':
+      return lines.inquiry_reminder(m.excerpt);
     case 'account_status': {
       const words = lines.account_status[(m.status as AccountStatus) ?? 'active'];
       return { title: words.title, body: m.excerpt ? `${words.body} ${m.excerpt}` : words.body };

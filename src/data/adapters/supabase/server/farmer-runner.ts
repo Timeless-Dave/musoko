@@ -9,6 +9,7 @@ import { GatewayError } from '../../../ports/errors';
 import type { FarmerGateway, RegistrationReceipt } from '../../../ports/farmer';
 import { verifiedActor, serviceClient } from './clients';
 import { applyWrites, loadFarmSnapshot, plannedWrites, type FarmSnapshot } from './farm-store';
+import type { MappedTable } from './tables';
 
 /** The farmer methods the browser may ask the server to run. Each takes the actor first. */
 export const FARMER_METHODS = [
@@ -30,8 +31,19 @@ export const FARMER_METHODS = [
 ] as const satisfies readonly (keyof FarmerGateway)[];
 export type FarmerMethod = (typeof FARMER_METHODS)[number];
 
+/** What a farmer's own profile and listing work may change. Inquiries have their own runner. */
+const FARMER_TABLES: readonly MappedTable[] = [
+  'farmer_profiles', 'farm_public_locations', 'farm_private_locations', 'farmer_private_contacts', 'claims',
+  'farmer_pickup_options', 'farmer_market_links', 'products', 'product_availability', 'product_availability_history',
+  'product_quantities',
+];
+
 /** A runtime over one snapshot: the farmer rules read and change it in memory. */
-export function snapshotRuntime(snapshot: FarmSnapshot, now: Date): DemoRuntime & { latest(): Database } {
+export function snapshotRuntime(
+  snapshot: FarmSnapshot,
+  now: Date,
+  inquiryAttempts: DemoState['inquiryAttempts'] = [],
+): DemoRuntime & { latest(): Database } {
   let state: DemoState = {
     schemaVersion: 0,
     seededAt: now.toISOString(),
@@ -39,7 +51,7 @@ export function snapshotRuntime(snapshot: FarmSnapshot, now: Date): DemoRuntime 
     session: { userId: snapshot.userId },
     outbox: [],
     notice: null,
-    inquiryAttempts: [],
+    inquiryAttempts,
   };
   return {
     ready: async () => undefined,
@@ -71,7 +83,7 @@ export async function runFarmerMethod(method: FarmerMethod, args: unknown[]): Pr
 
   const call = rules[method] as (actor: Actor, ...rest: unknown[]) => Promise<unknown>;
   const result = await call(self, ...args);
-  const writes = plannedWrites(snapshot, runtime.latest(), snapshot.farmId, { allowAccount: false });
+  const writes = plannedWrites(snapshot, runtime.latest(), snapshot.farmId, { allowAccount: false, tables: FARMER_TABLES });
   await applyWrites(service, writes);
   return result;
 }
