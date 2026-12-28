@@ -9,6 +9,7 @@ import { GatewayError } from '../../../ports/errors';
 import type { InquiryGateway, InquiryReceipt } from '../../../ports/inquiries';
 import type { NotificationService } from '../../../ports/notifications';
 import { serviceClient, verifiedActor } from './clients';
+import { heldNotifications } from './notify';
 import { applyWrites, load, loadFarmSnapshot, plannedWrites, type FarmSnapshot } from './farm-store';
 import { snapshotRuntime } from './farmer-runner';
 import type { MappedTable } from './tables';
@@ -26,7 +27,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * names only what was asked about, and the buyer on their status page. Notices
  * are never logged: they carry phone numbers.
  */
-const notSentYet: NotificationService = { send: async () => ({ id: 'not-sent', accepted: false }) };
+/** Reads send nothing. */
+const readsOnly: NotificationService = { send: async () => ({ id: 'not-sent', accepted: false }) };
 
 /** No account: the snapshot holds no one's private rows. */
 const NOBODY = asId<UserId>('__nobody__');
@@ -91,10 +93,13 @@ export async function runSubmitInquiry(request: InquiryRequestInput, rawSignals:
   if (attempts.error) throw new GatewayError('not_configured', 'Musoko could not check that inquiry. Try again.');
   const target = (request as { farmerProfileId?: unknown } | null)?.farmerProfileId;
   const withOptions = typeof target === 'string' && target.length <= 100 ? await withFarmOptions(service, base.db, target) : base.db;
-  const snapshot: FarmSnapshot = { ...base, db: { ...withOptions, inquiries: [], inquiry_outcomes: [] } };
+  // The farm's own contact, so the farmer can be told by text or email. Never written back from here.
+  const farmerContacts = typeof target === 'string' && target.length <= 100 ? await load(service, 'farmer_private_contacts', { eq: ['farmer_profile_id', target] }) : [];
+  const snapshot: FarmSnapshot = { ...base, db: { ...withOptions, farmer_private_contacts: farmerContacts, inquiries: [], inquiry_outcomes: [] } };
   // The rules count attempts by the key in the signals; on the server that key is the hashed address.
   const runtime = snapshotRuntime(snapshot, now, (attempts.data ?? []).map((a) => ({ key, at: a.at as string })));
-  const rules = createDemoInquiries(runtime, notSentYet);
+  const notices = heldNotifications();
+  const rules = createDemoInquiries(runtime, notices);
   const receipt = await rules.submitInquiry(request, { ...signals, sessionKey: key });
 
   const after = runtime.latest();
@@ -106,6 +111,8 @@ export async function runSubmitInquiry(request: InquiryRequestInput, rawSignals:
   // Count it, and let old counts go.
   await service.from('inquiry_attempts').insert({ key_hash: key, at: now.toISOString() });
   await service.from('inquiry_attempts').delete().lt('at', dayAgo);
+  // Stored: now the farmer and the buyer can be told.
+  await notices.flush();
   return receipt;
 }
 
@@ -120,7 +127,7 @@ export async function runBuyerInquiry(token: unknown): Promise<BuyerInquiryView 
   const withOptions = await withFarmOptions(service, base.db, inquiry.farmerProfileId);
   const db = await withInquiries(service, { ...withOptions, farmer_private_contacts: contact }, [inquiry]);
   const runtime = snapshotRuntime({ ...base, db }, new Date());
-  return createDemoInquiries(runtime, notSentYet).getBuyerInquiry(token);
+  return createDemoInquiries(runtime, readsOnly).getBuyerInquiry(token);
 }
 
 export async function runSignedInInquiryMethod(method: SignedInInquiryMethod, args: unknown[]): Promise<unknown> {
@@ -132,7 +139,7 @@ export async function runSignedInInquiryMethod(method: SignedInInquiryMethod, ar
     const base = await loadFarmSnapshot(service, actor.userId, 'admin');
     const all = await load(service, 'inquiries');
     const db = await withInquiries(service, base.db, all);
-    const rules = createDemoInquiries(snapshotRuntime({ ...base, db }, new Date()), notSentYet);
+    const rules = createDemoInquiries(snapshotRuntime({ ...base, db }, new Date()), readsOnly);
     return rules.listInquiriesForActor({ userId: actor.userId, role: 'administrator', farmerProfileId: actor.farmerProfileId });
   }
   if (actor.role !== 'farmer') throw new GatewayError('forbidden', 'Only the farmer an inquiry was sent to can do this.');
@@ -142,7 +149,8 @@ export async function runSignedInInquiryMethod(method: SignedInInquiryMethod, ar
   const db = await withInquiries(service, base.db, base.db.inquiries);
   const snapshot: FarmSnapshot = { ...base, db };
   const runtime = snapshotRuntime(snapshot, new Date());
-  const rules = createDemoInquiries(runtime, notSentYet);
+  const notices = heldNotifications();
+  const rules = createDemoInquiries(runtime, notices);
   const self: Actor = { userId: actor.userId, role: 'farmer', farmerProfileId: base.farmId };
 
   const call = rules[method] as (actor: Actor, ...rest: unknown[]) => Promise<unknown>;
@@ -151,5 +159,7 @@ export async function runSignedInInquiryMethod(method: SignedInInquiryMethod, ar
   if (after !== snapshot.db) {
     await applyWrites(service, plannedWrites(snapshot, after, base.farmId, { allowAccount: false, tables: FARMER_INQUIRY_TABLES }));
   }
+  // A reply is stored: the buyer hears by the way they chose.
+  await notices.flush();
   return result;
 }

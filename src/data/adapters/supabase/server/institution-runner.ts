@@ -9,6 +9,7 @@ import type { NotificationService } from '../../../ports/notifications';
 import { serviceClient } from './clients';
 import { applyWrites, load, loadFarmSnapshot, plannedWrites, type FarmSnapshot } from './farm-store';
 import { snapshotRuntime } from './farmer-runner';
+import { heldNotifications } from './notify';
 import { checkSignals, senderKey, withFarmOptions } from './inquiry-runner';
 import { tokenHash, type MappedTable } from './tables';
 
@@ -29,7 +30,8 @@ export type InstitutionMethod = (typeof INSTITUTION_METHODS)[number];
 
 const PROFILE_TABLES: readonly MappedTable[] = ['institutions', 'institution_contacts', 'institution_needs'];
 const ORDER_TABLES: readonly MappedTable[] = ['inquiries', 'inquiry_buyer_contacts', 'inbox_messages'];
-const notSentYet: NotificationService = { send: async () => ({ id: 'not-sent', accepted: false }) };
+/** Profile work sends nothing. */
+const none: NotificationService = { send: async () => ({ id: 'not-sent', accepted: false }) };
 const NOBODY = asId<UserId>('__nobody__');
 const isToken = (v: unknown): v is string => typeof v === 'string' && v.length >= 16 && v.length <= 200;
 
@@ -66,7 +68,7 @@ export async function runInstitutionMethod(method: InstitutionMethod, args: unkn
   }
 
   const runtime = snapshotRuntime(snapshot, new Date());
-  const rules = createDemoInstitutions(runtime, notSentYet);
+  const rules = createDemoInstitutions(runtime, none);
   const call = rules[method] as (...rest: unknown[]) => Promise<unknown>;
   const result = await call(...args);
   const after = runtime.latest();
@@ -108,9 +110,12 @@ export async function runBulkRequest(input: BulkRequestInput, rawSignals: unknow
     const one = await withFarmOptions(service, base.db, farmId);
     db = { ...db, farmer_pickup_options: [...db.farmer_pickup_options, ...one.farmer_pickup_options], farmer_market_links: [...db.farmer_market_links, ...one.farmer_market_links] };
   }
+  // Each farm's own contact, so its farmer can be told. Read only: not among the tables an order writes.
+  db = { ...db, farmer_private_contacts: await load(service, 'farmer_private_contacts', { in: ['farmer_profile_id', [...farmIds]] }) };
   const snapshot: FarmSnapshot = { ...base, db };
   const runtime = snapshotRuntime(snapshot, now, (attempts.data ?? []).map((a) => ({ key, at: a.at as string })));
-  const receipt = await createDemoInstitutions(runtime, notSentYet).submitBulkRequest(input, { ...signals, sessionKey: key });
+  const notices = heldNotifications();
+  const receipt = await createDemoInstitutions(runtime, notices).submitBulkRequest(input, { ...signals, sessionKey: key });
 
   const after = runtime.latest();
   if (after.inquiries.length !== lines.length || after.inquiry_buyer_contacts.length !== lines.length) {
@@ -126,5 +131,7 @@ export async function runBulkRequest(input: BulkRequestInput, rawSignals: unknow
   await applyWrites(service, writes);
   await service.from('inquiry_attempts').insert({ key_hash: key, at: now.toISOString() });
   await service.from('inquiry_attempts').delete().lt('at', dayAgo);
+  // Stored: now each farmer and the buyer can be told.
+  await notices.flush();
   return receipt;
 }

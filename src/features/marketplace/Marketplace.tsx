@@ -21,6 +21,7 @@ import {
   useLogSearch,
   useSelectedCommunity,
 } from '@/features/catalogue';
+import { useMounted } from '@/lib/useMounted';
 
 const STATUSES = ['available_now', 'coming_soon', 'unconfirmed', 'all'] as const;
 const SORTS = ['distance', 'unit_price', 'recent'] as const;
@@ -57,11 +58,17 @@ function matches(product: PublicProduct, terms: string[]): boolean {
 
 export function Marketplace() {
   const [state, setState] = useQueryStates(params, { history: 'replace', shallow: true });
-  const { community } = useSelectedCommunity();
-  const milesFrom = useMilesFrom(community);
-  const { data: products } = usePublicProducts();
-  const { data: farms } = usePublicFarms();
+  // This page hydrates after the top bar, which may have filled the query cache by then.
+  // Until mounted, render what the server rendered: nothing loaded yet.
+  const mounted = useMounted();
+  const selected = useSelectedCommunity();
+  const productsQuery = usePublicProducts();
+  const farmsQuery = usePublicFarms();
   const { data: productTypes } = useProductTypes();
+  const community = mounted ? selected.community : null;
+  const products = mounted ? productsQuery.data : undefined;
+  const farms = mounted ? farmsQuery.data : undefined;
+  const milesFrom = useMilesFrom(community);
 
   const snapFarms = useMemo(
     () => new Set((farms ?? []).filter((f) => f.claims.some((c) => c.type === 'snap_ebt')).map((f) => f.id)),
