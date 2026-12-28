@@ -1,5 +1,5 @@
 import 'server-only';
-import { buildRegisteredFarm, parseRegistration } from '@/domain/farmer';
+import { buildRegisteredFarm, droppedPhotos, farmPhotoSrcs, parseRegistration } from '@/domain/farmer';
 import { asId, type Database, type FarmerProfileId } from '@/domain/types';
 import { newId } from '@/lib/ids';
 import { createDemoFarmer } from '../../demo/farmer';
@@ -9,6 +9,7 @@ import { GatewayError } from '../../../ports/errors';
 import type { FarmerGateway, RegistrationReceipt } from '../../../ports/farmer';
 import { verifiedActor, serviceClient } from './clients';
 import { applyWrites, loadFarmSnapshot, plannedWrites, type FarmSnapshot } from './farm-store';
+import { deleteStoredPhotos, isLivePhoto } from './photo-store';
 import type { MappedTable } from './tables';
 
 /** The farmer methods the browser may ask the server to run. Each takes the actor first. */
@@ -78,13 +79,17 @@ export async function runFarmerMethod(method: FarmerMethod, args: unknown[]): Pr
   const now = new Date();
   const runtime = snapshotRuntime(snapshot, now);
   // No geocoder yet: an address is kept privately and the pin stays at the town centre.
-  const rules = createDemoFarmer(runtime, { pointFor: () => null });
+  // Photos must be ones stored in this farm's folder of the bucket (or already on the farm).
+  const rules = createDemoFarmer(runtime, { pointFor: () => null, isStoredPhoto: isLivePhoto });
   const self: Actor = { userId: actor.userId, role: actor.role, farmerProfileId: snapshot.farmId };
 
   const call = rules[method] as (actor: Actor, ...rest: unknown[]) => Promise<unknown>;
   const result = await call(self, ...args);
-  const writes = plannedWrites(snapshot, runtime.latest(), snapshot.farmId, { allowAccount: false, tables: FARMER_TABLES });
+  const after = runtime.latest();
+  const writes = plannedWrites(snapshot, after, snapshot.farmId, { allowAccount: false, tables: FARMER_TABLES });
   await applyWrites(service, writes);
+  // Once the save is stored, files the farm no longer shows anywhere can go.
+  if (snapshot.farmId) await deleteStoredPhotos(service, droppedPhotos(farmPhotoSrcs(snapshot.db, snapshot.farmId), farmPhotoSrcs(after, snapshot.farmId)));
   return result;
 }
 

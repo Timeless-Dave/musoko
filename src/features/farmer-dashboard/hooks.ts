@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { services } from '@/data';
 import type { Actor } from '@/data/ports';
@@ -14,8 +14,9 @@ import type {
   PickupOptionsInput,
   PrivacyInput,
 } from '@/domain/farmer';
+import { PHOTO_LIMITS } from '@/domain/farmer';
 import type { ReplyInput } from '@/domain/inquiry';
-import type { InquiryFolder, InquiryId, OutcomeKind, ProductId } from '@/domain/types';
+import type { ImageRef, InquiryFolder, InquiryId, OutcomeKind, ProductId } from '@/domain/types';
 import { useActor } from '@/features/auth';
 
 /**
@@ -110,3 +111,17 @@ export const useFileInquiry = () =>
   useWrite((a, input: { inquiryId: InquiryId; folder: InquiryFolder }) => services.gateway.fileInquiry(a, input.inquiryId, input.folder));
 export const useRecordOutcome = () =>
   useWrite((a, input: { inquiryId: InquiryId; outcome: OutcomeKind }) => services.gateway.recordInquiryOutcome(a, input.inquiryId, input.outcome));
+
+/**
+ * Stores a picked photo for the farmer's farm, ready to be saved with a listing
+ * or the profile. A photo let go of before it was saved is dropped, best effort.
+ */
+export function useSavePhoto() {
+  return useMemo(
+    () => ({
+      upload: (file: Blob, alt: string): Promise<ImageRef> => services.images.save(file, { alt, maxWidth: PHOTO_LIMITS.liveMaxSide }),
+      discard: (photo: ImageRef): void => void services.images.remove(photo).catch(() => undefined),
+    }),
+    [],
+  );
+}

@@ -220,6 +220,8 @@ export function applyProfileEdit(
   values: z.output<typeof farmProfileSchema>,
   community: Community,
   now: Date,
+  /** The farmer's own photos, already checked. Left out (an administrator's edit), the photos stay as they are. */
+  photos?: FarmerProfile['photos'],
 ): { profile: FarmerProfile; contact: { phone: string | null; email: string | null }; streetAddress: string | null } {
   const phone = orNull(values.phone) === null ? null : (formatPhone(values.phone!) ?? values.phone!.trim());
   const email = orNull(values.email);
@@ -234,6 +236,7 @@ export function applyProfileEdit(
       communityId: community.id,
       regionId: community.regionId,
       openToWholesale: values.openToWholesale,
+      photos: photos ?? profile.photos,
       // Sharing something that is no longer on file switches itself off.
       showPhone: profile.showPhone && phone !== null,
       showEmail: profile.showEmail && email !== null,

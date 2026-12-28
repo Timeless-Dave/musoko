@@ -485,3 +485,48 @@ test('A11Y-1: the farmer pages have no accessibility violations', async ({ page 
     await check(page);
   }
 });
+
+test('a farmer adds a photo to a listing and to the farm, the location in it is gone, and both survive a reload', async ({ page }) => {
+  const fixture = 'tests/fixtures/tomato-with-location.jpg';
+  await asFarmer(page, '/dashboard/listings/prod-002');
+  const photo = page.getByRole('group', { name: 'Photo' });
+  await expect(photo.getByText('Musoko removes the hidden details a phone stores in a photo, including where it was taken.')).toBeVisible();
+  await page.getByTestId('listing-photo-file').setInputFiles(fixture);
+  await expect(photo.getByRole('status')).toHaveText('Photo ready. Save to show it to buyers.');
+  await photo.getByLabel('What the photo shows').fill('Sweet potatoes in a crate');
+  await page.getByRole('button', { name: 'Save listing' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+
+  const saved = (await stored(page)).db.products.find((p) => p.id === 'prod-002') as unknown as { photo: { src: string; alt: string; width: number; height: number } };
+  expect(saved.photo.alt).toBe('Sweet potatoes in a crate');
+  expect(saved.photo.src).toMatch(/^data:image\/(webp|jpeg);base64,/);
+  expect(Math.max(saved.photo.width, saved.photo.height)).toBeLessThanOrEqual(960);
+  // Drawn anew: no camera block, no make or model, nothing of where it was taken.
+  const bytes = Buffer.from(saved.photo.src.split(',')[1]!, 'base64').toString('latin1');
+  expect(bytes).not.toContain('Exif');
+  expect(bytes).not.toContain('Musoko fixture');
+
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Photo' }).getByLabel('What the photo shows')).toHaveValue('Sweet potatoes in a crate');
+  await page.goto('/food?status=all');
+  await expect(page.getByRole('article').filter({ hasText: 'Sweet potatoes' }).filter({ hasText: 'Cypress Knee Gardens' }).locator(`img[src^="data:image"]`).first()).toBeAttached();
+
+  // The farm: two photos, the second moved to the front.
+  await page.goto('/dashboard/profile');
+  const farm = page.getByRole('group', { name: 'Photos of your farm' });
+  await expect(farm.getByLabel('What photo 1 shows')).toBeVisible();
+  const before = await farm.getByRole('listitem').count();
+  await page.getByTestId('farm-photos-file').setInputFiles(fixture);
+  await expect(farm.getByRole('status')).toHaveText('Photo ready. Save to show it to buyers.');
+  await expect(farm.getByRole('listitem')).toHaveCount(before + 1);
+  await farm.getByLabel(`What photo ${before + 1} shows`).fill('Our stall at the Helena market');
+  await farm.getByRole('button', { name: `Show first: photo ${before + 1}` }).click();
+  await expect(farm.getByLabel('What photo 1 shows')).toHaveValue('Our stall at the Helena market');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Photos of your farm' }).getByLabel('What photo 1 shows')).toHaveValue('Our stall at the Helena market');
+  const lead = (await stored(page)).db.farmer_profiles.find((f) => f.slug === 'cypress-knee-gardens') as unknown as { photos: { alt: string }[] };
+  expect(lead.photos[0]!.alt).toBe('Our stall at the Helena market');
+  await check(page);
+});

@@ -4,10 +4,12 @@ import { useState, type FormEvent } from 'react';
 import { copy } from '@/content/copy';
 import { Button, Checkbox, CheckGroup, Field, Select } from '@/design-system/primitives';
 import type { OwnFarm } from '@/domain/farmer';
-import type { ClaimType } from '@/domain/types';
+import { PHOTO_LIMITS } from '@/domain/farmer';
+import type { ClaimType, ImageRef } from '@/domain/types';
 import { useCommunities, usePublicFarm } from '@/features/catalogue';
 import { formatDate } from '@/lib/format';
 import { fieldWords, failureWords } from './errors';
+import { PhotoField, photoError } from './PhotoField';
 import { useOwnFarm, usePickupChoices, useSetClaims, useSetPickupOptions, useUpdateProfile } from './hooks';
 
 const words = copy.dashboard.profile;
@@ -59,6 +61,9 @@ function DetailsForm({ farm }: { farm: OwnFarm }) {
     streetAddress: farm.streetAddress ?? '',
     openToWholesale: farm.profile.openToWholesale,
   });
+  const [photos, setPhotos] = useState<ImageRef[]>(farm.profile.photos);
+  const [savedPhotos, setSavedPhotos] = useState<ReadonlySet<string>>(() => new Set(farm.profile.photos.map((p) => p.src)));
+  const [preparing, setPreparing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -74,7 +79,9 @@ function DetailsForm({ farm }: { farm: OwnFarm }) {
         phone: values.phone.trim() || null,
         email: values.email.trim() || null,
         streetAddress: values.streetAddress.trim() || null,
+        photos,
       });
+      setSavedPhotos(new Set(photos.map((p) => p.src)));
       setErrors({});
       setSaved(true);
     } catch (error) {
@@ -102,6 +109,18 @@ function DetailsForm({ farm }: { farm: OwnFarm }) {
         </Select>
         <Field label={copy.join.intro} hint={copy.join.introHint} multiline value={values.intro} onChange={(e) => set('intro', e.target.value)} error={errors.intro} />
         <Field label={copy.join.story} hint={copy.join.storyHint} multiline value={values.story} onChange={(e) => set('story', e.target.value)} error={errors.story} />
+        <PhotoField
+          id="farm-photos"
+          legend={copy.dashboard.photos.farmLegend}
+          hint={copy.dashboard.photos.farmHint(PHOTO_LIMITS.farmPhotosMax)}
+          photos={photos}
+          max={PHOTO_LIMITS.farmPhotosMax}
+          defaultAlt={values.farmName.trim() || copy.dashboard.photos.farmLegend}
+          saved={savedPhotos}
+          onChange={setPhotos}
+          onBusyChange={setPreparing}
+          error={photoError(errors, 'photos')}
+        />
         <Field label={copy.join.phone} hint={copy.join.phoneHint} inputMode="tel" autoComplete="tel" value={values.phone} onChange={(e) => set('phone', e.target.value)} error={errors.phone} />
         <Field label={copy.join.email} hint={copy.join.emailHint} inputMode="email" autoComplete="email" value={values.email} onChange={(e) => set('email', e.target.value)} error={errors.email} />
         <Field label={copy.join.address} hint={copy.join.addressHint} autoComplete="street-address" value={values.streetAddress} onChange={(e) => set('streetAddress', e.target.value)} error={errors.streetAddress} />
@@ -109,7 +128,7 @@ function DetailsForm({ farm }: { farm: OwnFarm }) {
           <Checkbox label={copy.join.wholesale} detail={copy.join.wholesaleHint} checked={values.openToWholesale} onChange={(e) => set('openToWholesale', e.target.checked)} />
         </CheckGroup>
         <div className="dash-form__actions">
-          <Button type="submit" loading={save.isPending} loadingLabel={words.saving}>
+          <Button type="submit" loading={save.isPending || preparing} loadingLabel={words.saving}>
             {words.save}
           </Button>
         </div>

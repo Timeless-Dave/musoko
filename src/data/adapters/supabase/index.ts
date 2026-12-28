@@ -1,4 +1,5 @@
 import type { Services } from '../../ports';
+import { createLiveImages } from './images';
 import type { DataGateway } from '../../ports/gateway';
 import { GatewayError } from '../../ports/errors';
 import { createLiveAccounts } from './account';
@@ -45,7 +46,7 @@ export function createLiveServices(): Services {
       defaultCentre: { lat: 34.55, lng: -91.2 },
       defaultZoom: 8,
     },
-    images: { save: notYet, remove: notYet },
+    images: createLiveImages(),
     clock,
     demo: null,
   };

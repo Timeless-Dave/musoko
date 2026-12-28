@@ -862,3 +862,51 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* ---------------------------------------------------------------- photos */
+.photo-field {
+  display: grid;
+  gap: var(--space-4);
+}
+.photo-field__list {
+  display: grid;
+  gap: var(--space-6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.photo-field__item {
+  display: grid;
+  gap: var(--space-4);
+}
+.photo-field__thumb {
+  position: relative;
+  max-width: 20rem;
+}
+.photo-field__first {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-strong);
+}
+.photo-field__detail {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.photo-field__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+@media (min-width: 40rem) {
+  .photo-field__item {
+    grid-template-columns: 12rem 1fr;
+    align-items: start;
+  }
+}
