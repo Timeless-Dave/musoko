@@ -69,7 +69,15 @@ function PhotoCycleInner({
   priority?: boolean;
   interval: number;
 }) {
-  const [index, setIndex] = useState(0);
+  // `furthest` is the last photo allowed to load: the one showing and the next.
+  // Later ones wait until the cycle reaches them, so a card costs two photos, not all.
+  const [{ index, furthest }, setView] = useState({ index: 0, furthest: 1 });
+  const setIndex = useCallback((pick: (n: number) => number) => {
+    setView((v) => {
+      const next = pick(v.index);
+      return { index: next, furthest: Math.max(v.furthest, next + 1) };
+    });
+  }, []);
   const pauseUntil = useRef(0);
 
   const step = useCallback(
@@ -77,7 +85,7 @@ function PhotoCycleInner({
       pauseUntil.current = Date.now() + interval * 2;
       setIndex((n) => (n + direction + photos.length) % photos.length);
     },
-    [interval, photos.length],
+    [interval, photos.length, setIndex],
   );
 
   useEffect(() => {
@@ -89,7 +97,7 @@ function PhotoCycleInner({
       setIndex((n) => (n + 1) % photos.length);
     }, interval);
     return () => window.clearInterval(id);
-  }, [photos.length, interval]);
+  }, [photos.length, interval, setIndex]);
 
   if (photos.length === 0) return null;
   if (photos.length === 1) {
@@ -113,18 +121,26 @@ function PhotoCycleInner({
       style={{ aspectRatio: RATIO[ratio] }}
       data-photo-count={photos.length}
     >
-      {photos.map((shot, i) => (
-        <PhotoFrame
-          key={`${shot.src}-${shot.focus ?? 'center'}`}
-          ratio={ratio}
-          src={shot.src}
-          alt=""
-          sizes={sizes}
-          focus={shot.focus}
-          priority={priority && i === 0}
-          className={i === index ? 'photo-cycle__frame is-on' : 'photo-cycle__frame'}
-        />
-      ))}
+      {photos.map((shot, i) =>
+        i > furthest ? (
+          <div
+            key={`${shot.src}-${shot.focus ?? 'center'}`}
+            className="photo-frame photo-cycle__frame"
+            style={{ aspectRatio: RATIO[ratio] }}
+          />
+        ) : (
+          <PhotoFrame
+            key={`${shot.src}-${shot.focus ?? 'center'}`}
+            ratio={ratio}
+            src={shot.src}
+            alt=""
+            sizes={sizes}
+            focus={shot.focus}
+            priority={priority && i === 0}
+            className={i === index ? 'photo-cycle__frame is-on' : 'photo-cycle__frame'}
+          />
+        ),
+      )}
       <div className="photo-cycle__nav">
         <button
           type="button"
