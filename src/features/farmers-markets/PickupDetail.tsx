@@ -28,6 +28,7 @@ export function PickupDetail() {
       <Section pad="tight">
         {ready ? (
           <EmptyState
+            heading
             sentence={w.notFound}
             action={
               <Button variant="secondary" href="/pickup">

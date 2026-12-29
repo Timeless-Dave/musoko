@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -128,5 +129,15 @@ test('SCOPE-3: nothing reads like a delivery app', async ({ page }) => {
     for (const word of ['add to cart', 'checkout', 'your cart', 'order now', 'delivery fee']) {
       expect(text).not.toContain(word);
     }
+  }
+});
+
+test('A11Y-1: home, markets, pickup and the not-found pages have no axe violations', async ({ page }) => {
+  // Colour contrast is checked by the token test; photographs fading in would make it flaky here.
+  for (const path of ['/', '/food', '/farmers', '/farmers-markets', '/pickup', '/farmers/no-such-farm', '/pickup/no-such-place', '/inquiry/new']) {
+    await page.goto(path);
+    await expect(page.locator('h1:visible').first()).toBeVisible();
+    const result = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+    expect(result.violations.map((v) => `${path}: ${v.id}`)).toEqual([]);
   }
 });

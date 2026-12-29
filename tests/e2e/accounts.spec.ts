@@ -91,7 +91,9 @@ test('a business signs up, reports a problem, the team answers, and the answer r
   await page.getByLabel('Short title').fill('Okra price looks wrong');
   await page.getByLabel('What happened?').fill('The okra listing says one dollar for a bushel, which seems off.');
   await page.getByRole('button', { name: 'Send the report' }).click();
-  await expect(page.getByText(/Sent\. Your reference is MSK-\d+/)).toBeVisible();
+  // Sending saves the report and opens its page, which the dev server may still be compiling
+  // when the whole suite runs at once.
+  await expect(page.getByText(/Sent\. Your reference is MSK-\d+/)).toBeVisible({ timeout: 20_000 });
   const reference = (await page.getByText(/Sent\. Your reference is/).textContent())!.match(/MSK-\d+/)![0];
   await expect(page.getByText('The Musoko team has it and will look soon.')).toBeVisible();
 

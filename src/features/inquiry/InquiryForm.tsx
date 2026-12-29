@@ -71,6 +71,7 @@ export function InquiryForm() {
     return (
       <Section pad="tight">
         <EmptyState
+          heading
           sentence={copy.inquiry.noFarm}
           action={
             <Button variant="secondary" href="/food">

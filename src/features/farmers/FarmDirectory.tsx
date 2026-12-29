@@ -94,17 +94,20 @@ export function FarmDirectory() {
       {farms && sorted.length === 0 ? (
         <EmptyState sentence={terms.length ? copy.farms.noneFor(q.trim()) : copy.farms.none} />
       ) : (
-        <ul className="farm-grid">
-          {sorted.map((farm) => (
-            <li key={farm.id}>
-              <FarmCard
-                farm={farm}
-                listings={(products ?? []).filter((p) => p.farm.id === farm.id).length}
-                miles={milesFrom(farm.location.communityId)}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="visually-hidden">{copy.farms.listedHeading}</h2>
+          <ul className="farm-grid">
+            {sorted.map((farm) => (
+              <li key={farm.id}>
+                <FarmCard
+                  farm={farm}
+                  listings={(products ?? []).filter((p) => p.farm.id === farm.id).length}
+                  miles={milesFrom(farm.location.communityId)}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Section>
     {listed.length ? (

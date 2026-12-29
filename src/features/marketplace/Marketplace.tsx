@@ -272,24 +272,27 @@ export function Marketplace() {
             }
           />
         ) : (
-          <ul className="product-grid">
-            {products
-              ? results.map((product, i) => (
-                  <li key={product.id}>
-                    <ProductCard
-                      product={product}
-                      miles={milesFrom(product.farm.communityId)}
-                      priority={i < 2}
-                      sizes="(min-width: 75rem) 20rem, (min-width: 48rem) 33vw, 50vw"
-                    />
-                  </li>
-                ))
-              : Array.from({ length: 8 }, (_, i) => (
-                  <li key={i}>
-                    <ProductCardSkeleton />
-                  </li>
-                ))}
-          </ul>
+          <>
+            <h2 className="visually-hidden">{copy.food.listingsHeading}</h2>
+            <ul className="product-grid">
+              {products
+                ? results.map((product, i) => (
+                    <li key={product.id}>
+                      <ProductCard
+                        product={product}
+                        miles={milesFrom(product.farm.communityId)}
+                        priority={i < 2}
+                        sizes="(min-width: 75rem) 20rem, (min-width: 48rem) 33vw, 50vw"
+                      />
+                    </li>
+                  ))
+                : Array.from({ length: 8 }, (_, i) => (
+                    <li key={i}>
+                      <ProductCardSkeleton />
+                    </li>
+                  ))}
+            </ul>
+          </>
         )}
       </Section>
     </>

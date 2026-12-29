@@ -12,7 +12,7 @@ function SearchForm({ initial, onSubmit }: { initial: string; onSubmit: (q: stri
     onSubmit(value.trim());
   };
   return (
-    <form className="top-search" role="search" onSubmit={submit}>
+    <form className="top-search" role="search" aria-label={copy.search.regionTop} onSubmit={submit}>
       <MagnifyingGlass size={20} weight="bold" aria-hidden="true" className="top-search__icon" />
       <input
         type="search"

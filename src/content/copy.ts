@@ -106,6 +106,9 @@ export const copy = {
     near: 'Near',
     submit: 'Find local food',
     clear: 'Clear search',
+    /** Names of the two search areas, so a screen reader can tell them apart. */
+    regionTop: 'Site search',
+    regionHero: 'Food search',
   },
   shell: {
     menu: 'Menu',
@@ -228,6 +231,8 @@ export const copy = {
   },
   food: {
     title: 'Find local food',
+    /** Heading for the grid of listings, read by screen readers only. */
+    listingsHeading: 'Listings',
     resultsFor: (q: string) => `Results for “${q}”`,
     farm: 'Farm',
     anyFarm: 'Any farm',
@@ -269,6 +274,8 @@ export const copy = {
   },
   farms: {
     title: 'Farmers',
+    /** Heading for the grid of farms on Musoko, read by screen readers only. */
+    listedHeading: 'Farms on Musoko',
     lead: 'Small farms and producers across the Arkansas Delta. Each profile was reviewed by Musoko before it was listed.',
     listings: (n: number) => (n === 1 ? '1 listing' : `${n} listings`),
     availableNow: (n: number) => `${n} available now`,
@@ -1825,7 +1832,6 @@ export const copy = {
     results: (n: number, q: string) => `${n} ${n === 1 ? 'place' : 'places'} for “${q}”`,
     clear: 'Clear',
     noneFor: (q: string) => `No pickup spots or markets match “${q}”.`,
-    open: (name: string) => `See details for ${name}`,
     back: 'All pickup points',
     notFound: 'This pickup point is not listed.',
     whenTitle: 'When',
