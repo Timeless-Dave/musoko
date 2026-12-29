@@ -40,6 +40,7 @@ export function InquiryStatus() {
     return (
       <Section pad="tight">
         <EmptyState
+          heading
           sentence={copy.inquiry.notFoundTitle}
           action={
             <>

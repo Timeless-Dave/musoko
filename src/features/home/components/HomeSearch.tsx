@@ -132,7 +132,7 @@ export function HomeSearch() {
           </button>
         ))}
       </div>
-      <form className="hero-search" role="search" onSubmit={submit}>
+      <form className="hero-search" role="search" aria-label={copy.search.regionHero} onSubmit={submit}>
         <MagnifyingGlass size={22} weight="bold" aria-hidden="true" className="hero-search__icon" />
         <input
           type="search"

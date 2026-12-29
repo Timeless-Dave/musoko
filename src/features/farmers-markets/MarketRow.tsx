@@ -30,6 +30,8 @@ export function MarketRow({
   offered?: string[];
 }) {
   const photo = MARKET_PHOTOS[index % MARKET_PHOTOS.length];
+  // A full row sits directly under the page title; a compact one sits under a section heading.
+  const Heading = compact ? 'h3' : 'h2';
   return (
     <article className="market-row" id={market.slug}>
       <PhotoFrame
@@ -39,11 +41,12 @@ export function MarketRow({
         sizes="(min-width: 48rem) 16rem, 100vw"
         blurDataURL={blurFor(photo.src)}
         className="market-row__photo"
+        whenNear
       />
       <div className="market-row__body">
-        <h3 className="market-row__name">
+        <Heading className="market-row__name">
           {compact ? <Link href={`/farmers-markets#${market.slug}`}>{market.name}</Link> : market.name}
-        </h3>
+        </Heading>
         <p className="market-row__when">{scheduleLines(market.schedule).join(', ')}</p>
         <p>
           {market.venue}

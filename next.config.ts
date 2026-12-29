@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // AVIF first: about half the bytes of WebP for the same photograph.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: photoHost ? [new URL(`${photoHost.origin}/storage/v1/object/public/farm-photos/**`)] : [],
     // The local Supabase stack runs on this machine; the optimiser refuses
     // local addresses unless told. Never on the hosted project.

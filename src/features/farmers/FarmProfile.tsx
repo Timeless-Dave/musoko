@@ -40,6 +40,7 @@ export function FarmProfile() {
     return (
       <Section pad="tight">
         <EmptyState
+          heading
           sentence={copy.farms.notFound}
           action={
             <Button variant="secondary" href="/farmers">

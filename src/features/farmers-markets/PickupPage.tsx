@@ -92,7 +92,7 @@ export function PickupPage() {
         <ul className="place-list">
           {shown.map((p) => (
             <li key={p.key}>
-              <Link href={`/pickup/${p.slug}`} className="place-item" aria-label={w.open(p.name)}>
+              <Link href={`/pickup/${p.slug}`} className="place-item">
                 <span className="place-item__main">
                   <span className="place-item__name">
                     {p.name}
