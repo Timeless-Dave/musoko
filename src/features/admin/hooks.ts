@@ -9,7 +9,7 @@ import type { VerifyClaimInput } from '@/domain/claims';
 import type { FarmProfileInput } from '@/domain/farmer';
 import type { AccountStatusInput } from '@/domain/accounts';
 import type { TicketResponseInput } from '@/domain/support';
-import type { ClaimId, FarmerProfileId, TicketId, UserId } from '@/domain/types';
+import type { ClaimId, DirectoryFarmId, FarmerProfileId, TicketId, UserId } from '@/domain/types';
 import { useActor } from '@/features/auth';
 
 /**
@@ -107,7 +107,10 @@ function useWrite<TInput, TResult>(run: (actor: Actor, input: TInput) => Promise
 }
 
 const g = () => services.gateway;
-export const useCreateFarm = () => useWrite((a, input: FarmProfileInput) => g().createFarmForFarmer(a, input));
+export const useCreateFarm = () =>
+  useWrite((a, input: { values: FarmProfileInput; directoryFarmId: DirectoryFarmId | null }) =>
+    g().createFarmForFarmer(a, input.values, input.directoryFarmId),
+  );
 export const useUpdateFarm = () =>
   useWrite((a, input: { farmId: FarmerProfileId; values: FarmProfileInput }) => g().updateFarmAsAdmin(a, input.farmId, input.values));
 export const useRecordConsent = () =>

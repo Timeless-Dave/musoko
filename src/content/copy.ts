@@ -1236,6 +1236,8 @@ export const copy = {
     evidence_too_long: 'Please keep this under 300 characters.',
     retention_invalid: 'Enter a whole number of days, from 1 to 3650.',
     sample_invalid: 'Enter a whole number from 1 to 100.',
+    record_invalid: 'We could not find that public record. Start the profile by hand.',
+    record_started: 'A profile was already started from this public record. Open it from Profiles.',
   },
   admin: {
     title: 'Administration',

@@ -5,6 +5,7 @@ import {
   asId,
   type Community,
   type CommunityId,
+  type DirectoryFarmId,
   type Database,
   type FarmerProfile,
   type FarmerProfileId,
@@ -18,6 +19,7 @@ import {
   awaitingFarmerReview,
   awaitingResponseRows,
   buildAdminDraftFarm,
+  checkDirectoryLink,
   consentRecordSchema,
   draftFromDirectoryFarm,
   moderationSchema,
@@ -44,7 +46,7 @@ function profile(over: Partial<FarmerProfile> = {}): FarmerProfile {
     photos: [], regionId: town.regionId, communityId: town.id, createdBy: farmer, createdByRole: 'farmer', registrationStatus: 'approved',
     publicationStatus: 'published', consentMethod: 'farmer_signed_in', consentDate: '2026-10-01', consentRecordedBy: farmer,
     farmerReviewedLatestChanges: true, reviewMethod: 'farmer_signed_in', reviewDate: '2026-10-01', reviewRecordedBy: farmer,
-    openToWholesale: false, showExactLocation: false, showPhone: true, showEmail: false, isDemo: true,
+    openToWholesale: false, showExactLocation: false, showPhone: true, showEmail: false, directoryFarmId: null, isDemo: true,
     createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z', ...over,
   };
 }
@@ -209,6 +211,7 @@ describe('awaiting-response list (STAT-1)', () => {
 
 describe('starting a profile from a public record', () => {
   const record = {
+    id: asId<DirectoryFarmId>('dir-whitton-farms'),
     farmName: 'Whitton Farms',
     town: 'Tyronza',
     communityId: asId<CommunityId>('community-tyronza'),
@@ -236,9 +239,23 @@ describe('starting a profile from a public record', () => {
   });
 
   it('finds a profile already started for it by name in the same town', () => {
-    const row = (farmName: string, town: string) => ({ farmName, town }) as AdminFarmRow;
+    const row = (farmName: string, town: string) => ({ farmName, town, directoryFarmId: null }) as AdminFarmRow;
     expect(profileForDirectoryFarm(record, [row('Whitton  farms', 'Tyronza')])?.farmName).toBe('Whitton  farms');
     expect(profileForDirectoryFarm(record, [row('Whitton Farms', 'Marianna')])).toBeNull();
     expect(profileForDirectoryFarm(record, [row('Whitton Orchard', 'Tyronza')])).toBeNull();
+  });
+  it('prefers the profile linked to the record, whatever it is called now', () => {
+    const linked = { farmName: 'Whitton Family Farm', town: 'Marked Tree', directoryFarmId: record.id } as AdminFarmRow;
+    expect(profileForDirectoryFarm(record, [linked])).toBe(linked);
+  });
+
+  it('links a record to one profile only', () => {
+    expect(checkDirectoryLink([], undefined)).toEqual({ ok: true, value: null });
+    expect(checkDirectoryLink([], null)).toEqual({ ok: true, value: null });
+    expect(checkDirectoryLink([{ directoryFarmId: null }], 'dir-whitton-farms')).toEqual({ ok: true, value: 'dir-whitton-farms' });
+    expect(checkDirectoryLink([{ directoryFarmId: record.id }], 'dir-whitton-farms')).toEqual({ ok: false, code: 'record_started' });
+    for (const bad of ['', 'dir whitton', 'x'.repeat(101), 42, {}]) {
+      expect(checkDirectoryLink([], bad)).toEqual({ ok: false, code: 'record_invalid' });
+    }
   });
 });

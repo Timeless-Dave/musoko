@@ -2,6 +2,7 @@ import { compareByAvailability, effectiveStatus } from '../availability';
 import type {
   Claim,
   Database,
+  DirectoryFarm,
   FarmerPickupOption,
   FarmerPrivateContact,
   FarmerProfile,
@@ -38,6 +39,17 @@ export function isPubliclyVisible(profile: FarmerProfile): boolean {
   );
 }
 
+/**
+ * The public-record farms buyers see: not removed, and not replaced by a
+ * profile that is now public. A record whose profile is still a draft stays.
+ */
+export function visibleDirectoryFarms(db: Pick<Database, 'directory_farms' | 'farmer_profiles'>): DirectoryFarm[] {
+  const replaced = new Set(
+    db.farmer_profiles.filter((p) => p.directoryFarmId !== null && isPubliclyVisible(p)).map((p) => p.directoryFarmId),
+  );
+  return db.directory_farms.filter((d) => d.status !== 'removed' && !replaced.has(d.id));
+}
+
 function toPublicClaim(claim: Claim): PublicClaim {
   return {
     id: claim.id,
@@ -56,6 +68,7 @@ export function toPublicFarm(input: {
   claims: Claim[];
   pickupOptions: PublicPickupOption[];
   marketIds: FarmersMarketId[];
+  directorySlug?: string | null;
 }): PublicFarm | null {
   const { profile, publicLocation, privateLocation, privateContact } = input;
   if (!isPubliclyVisible(profile)) return null;
@@ -87,6 +100,7 @@ export function toPublicFarm(input: {
     claims: input.claims.map(toPublicClaim),
     pickupOptions: input.pickupOptions,
     marketIds: input.marketIds,
+    directorySlug: input.directorySlug ?? null,
     isDemo: profile.isDemo,
   };
 }
@@ -254,6 +268,7 @@ export function buildPublicCatalogue(db: Database, now: Date, settings: Settings
         claims: db.claims.filter((c) => c.farmerProfileId === profile.id),
         pickupOptions,
         marketIds,
+        directorySlug: db.directory_farms.find((d) => d.id === profile.directoryFarmId)?.slug ?? null,
       });
     })
     .filter(notNull);

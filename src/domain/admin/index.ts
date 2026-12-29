@@ -9,6 +9,7 @@ import type {
   Community,
   Database,
   DirectoryFarm,
+  DirectoryFarmId,
   FarmerProfile,
   FarmerProfileId,
   IsoDate,
@@ -36,7 +37,9 @@ export type AdminErrorCode =
   | 'already_decided'
   | 'target_missing'
   | 'retention_invalid'
-  | 'sample_invalid';
+  | 'sample_invalid'
+  | 'record_invalid'
+  | 'record_started';
 
 /** Method and day for consent, or for the farmer's review of a change. The administrator who writes it is the actor. */
 export const consentRecordSchema = z.object({
@@ -138,15 +141,37 @@ export function draftFromDirectoryFarm(farm: Pick<DirectoryFarm, 'farmName' | 'c
   };
 }
 
+/**
+ * The public record a new profile starts from, checked: no record is fine, a
+ * record already linked to another profile is refused, so one record never
+ * hides behind two profiles. That the record exists is the database's check.
+ */
+export function checkDirectoryLink(
+  profiles: readonly Pick<FarmerProfile, 'directoryFarmId'>[],
+  raw: unknown,
+): { ok: true; value: DirectoryFarmId | null } | { ok: false; code: 'record_invalid' | 'record_started' } {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(raw)) return { ok: false, code: 'record_invalid' };
+  if (profiles.some((p) => p.directoryFarmId === raw)) return { ok: false, code: 'record_started' };
+  return { ok: true, value: raw as DirectoryFarmId };
+}
+
 const sameName = (a: string) =>
   a.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** The profile already started for a public-record farm, matched by farm name in the same town. */
+/**
+ * The profile already started for a public-record farm: the one linked to it,
+ * or else one with the farm's name in the same town (started by hand).
+ */
 export function profileForDirectoryFarm(
-  farm: Pick<DirectoryFarm, 'farmName' | 'town'>,
+  farm: Pick<DirectoryFarm, 'id' | 'farmName' | 'town'>,
   rows: readonly AdminFarmRow[],
 ): AdminFarmRow | null {
-  return rows.find((r) => r.town === farm.town && sameName(r.farmName) === sameName(farm.farmName)) ?? null;
+  return (
+    rows.find((r) => r.directoryFarmId === farm.id) ??
+    rows.find((r) => r.town === farm.town && sameName(r.farmName) === sameName(farm.farmName)) ??
+    null
+  );
 }
 
 // ---------------------------------------------------------------- views
@@ -169,6 +194,7 @@ export interface AdminFarmRow {
   consentDate: IsoDate | null;
   listingCount: number;
   claimsToCheck: number;
+  directoryFarmId: DirectoryFarmId | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
   isDemo: boolean;
@@ -189,6 +215,7 @@ export function toAdminFarmRows(db: Database): AdminFarmRow[] {
     consentDate: profile.consentDate,
     listingCount: db.products.filter((p) => p.farmerProfileId === profile.id).length,
     claimsToCheck: db.claims.filter((c) => c.farmerProfileId === profile.id && c.status === 'farmer_reported').length,
+    directoryFarmId: profile.directoryFarmId,
     createdAt: profile.createdAt,
     updatedAt: profile.updatedAt,
     isDemo: profile.isDemo,

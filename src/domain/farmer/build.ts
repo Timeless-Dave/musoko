@@ -5,6 +5,7 @@ import { matchUnitPreset, unitPresetsFor } from '../units/presets';
 import type {
   Community,
   Coordinates,
+  DirectoryFarmId,
   EventId,
   FarmPrivateLocation,
   FarmPublicLocation,
@@ -123,6 +124,7 @@ export function buildRegisteredFarm(input: {
     showExactLocation: values.showExactLocation && street !== null,
     showPhone: values.showPhone && phone !== null,
     showEmail: values.showEmail && email !== null,
+    directoryFarmId: null,
     isDemo: input.isDemo,
     createdAt: stamp,
     updatedAt: stamp,
@@ -161,6 +163,8 @@ export function buildAdminDraftFarm(input: {
   now: Date;
   isDemo: boolean;
   exactPoint: Coordinates | null;
+  /** The public-record farm this profile starts from, if any. */
+  directoryFarmId?: DirectoryFarmId | null;
 }): Omit<RegisteredFarm, 'user' | 'role'> {
   const { values, community, profileId, now } = input;
   const stamp = now.toISOString();
@@ -195,6 +199,7 @@ export function buildAdminDraftFarm(input: {
       showExactLocation: false,
       showPhone: false,
       showEmail: false,
+      directoryFarmId: input.directoryFarmId ?? null,
       isDemo: input.isDemo,
       createdAt: stamp,
       updatedAt: stamp,

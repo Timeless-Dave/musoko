@@ -82,7 +82,7 @@ export const TABLES = {
         consentDate: n(r.consent_date), consentRecordedBy: n(r.consent_recorded_by), farmerReviewedLatestChanges: r.farmer_reviewed_latest_changes,
         reviewMethod: n(r.review_method), reviewDate: n(r.review_date), reviewRecordedBy: n(r.review_recorded_by),
         openToWholesale: r.open_to_wholesale, showExactLocation: r.show_exact_location, showPhone: r.show_phone, showEmail: r.show_email,
-        isDemo: r.is_demo, createdAt: r.created_at, updatedAt: r.updated_at,
+        directoryFarmId: n(r.directory_farm_id), isDemo: r.is_demo, createdAt: r.created_at, updatedAt: r.updated_at,
       }) as never,
     toRow: (v) => ({
       id: v.id, user_id: v.userId, slug: v.slug, farm_name: v.farmName, farmer_name: v.farmerName, intro: v.intro, story: v.story,
@@ -91,7 +91,7 @@ export const TABLES = {
       consent_date: v.consentDate, consent_recorded_by: v.consentRecordedBy, farmer_reviewed_latest_changes: v.farmerReviewedLatestChanges,
       review_method: v.reviewMethod, review_date: v.reviewDate, review_recorded_by: v.reviewRecordedBy,
       open_to_wholesale: v.openToWholesale, show_exact_location: v.showExactLocation, show_phone: v.showPhone, show_email: v.showEmail,
-      is_demo: v.isDemo, created_at: v.createdAt, updated_at: v.updatedAt,
+      directory_farm_id: v.directoryFarmId, is_demo: v.isDemo, created_at: v.createdAt, updated_at: v.updatedAt,
     }),
   }),
   farm_public_locations: map<Database['farm_public_locations'][number]>({

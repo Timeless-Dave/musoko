@@ -177,6 +177,8 @@ export interface FarmerProfile {
   showExactLocation: boolean;
   showPhone: boolean;
   showEmail: boolean;
+  /** The public-record farm this profile was started from. Once the profile is public, that record's card is hidden. */
+  directoryFarmId: DirectoryFarmId | null;
   isDemo: boolean;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
@@ -503,6 +505,8 @@ export interface PublicFarm {
   location: PublicFarmLocation; contact: PublicContact;
   openToWholesale: boolean; claims: PublicClaim[];
   pickupOptions: PublicPickupOption[]; marketIds: FarmersMarketId[];
+  /** The slug of the public record this farm replaced, so old links to it can come here. */
+  directorySlug: string | null;
   isDemo: boolean;
 }
 export interface PublicProduct {

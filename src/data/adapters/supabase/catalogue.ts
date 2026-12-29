@@ -142,6 +142,7 @@ async function publicFarms(): Promise<PublicFarm[]> {
     claims: claimsBy.get(str(r.id)) ?? [],
     pickupOptions: optionsBy.get(str(r.id)) ?? [],
     marketIds: marketsBy.get(str(r.id)) ?? [],
+    directorySlug: strOrNull(r.directory_slug),
     isDemo: Boolean(r.is_demo),
   }));
 }

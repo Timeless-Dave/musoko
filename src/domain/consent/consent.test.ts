@@ -26,7 +26,7 @@ function profile(over: Partial<FarmerProfile> = {}): FarmerProfile {
     regionId: asId<RegionId>('r'), communityId: asId<CommunityId>('c'), createdBy: farmer, createdByRole: 'farmer',
     registrationStatus: 'approved', publicationStatus: 'published', consentMethod: 'farmer_signed_in', consentDate: '2026-10-01',
     consentRecordedBy: farmer, farmerReviewedLatestChanges: true, reviewMethod: 'farmer_signed_in', reviewDate: '2026-10-01',
-    reviewRecordedBy: farmer, openToWholesale: false, showExactLocation: false, showPhone: false, showEmail: false, isDemo: true,
+    reviewRecordedBy: farmer, openToWholesale: false, showExactLocation: false, showPhone: false, showEmail: false, directoryFarmId: null, isDemo: true,
     createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z', ...over,
   };
 }

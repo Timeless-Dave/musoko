@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { ArrowUpRight, SealCheck } from '@phosphor-icons/react';
 import { copy } from '@/content/copy';
 import { blurFor } from '@/content/image-credits';
 import { EmptyState, PhotoFrame } from '@/design-system/patterns';
 import { Button, MetaLine, Section } from '@/design-system/primitives';
 import type { DirectoryFarm } from '@/domain/types';
-import { CATEGORY_PHOTO, useDirectoryFarm } from '@/features/catalogue';
+import { CATEGORY_PHOTO, useDirectoryFarm, usePublicFarms } from '@/features/catalogue';
 import { formatDate } from '@/lib/format';
 
 const d = copy.directory;
@@ -58,6 +59,29 @@ export function DirectoryCard({ farm, miles }: { farm: DirectoryFarm; miles: num
   );
 }
 
+/**
+ * A record that is not shown. When the farm now has its own profile, the old
+ * link goes there; otherwise the record is not on Musoko.
+ */
+function MissingRecord({ slug }: { slug: string }) {
+  const router = useRouter();
+  const { data: farms, isPending } = usePublicFarms();
+  const replacement = farms?.find((f) => f.directorySlug === slug) ?? null;
+  useEffect(() => {
+    if (replacement) router.replace(`/farmers/${replacement.slug}`);
+  }, [replacement, router]);
+
+  return (
+    <Section pad="tight">
+      {isPending || replacement ? (
+        <p role="status">{copy.common.loading}</p>
+      ) : (
+        <EmptyState heading sentence={d.missing} action={<Button variant="secondary" href="/farmers">{d.back}</Button>} />
+      )}
+    </Section>
+  );
+}
+
 export function DirectoryProfile() {
   const { slug } = useParams<{ slug: string }>();
   const { data: farm, isPending } = useDirectoryFarm(slug);
@@ -68,13 +92,7 @@ export function DirectoryProfile() {
       </Section>
     );
   }
-  if (!farm) {
-    return (
-      <Section pad="tight">
-        <EmptyState sentence={d.missing} action={<Button variant="secondary" href="/farmers">{d.back}</Button>} />
-      </Section>
-    );
-  }
+  if (!farm) return <MissingRecord slug={slug} />;
   const claimHref = `/join?claim=${encodeURIComponent(farm.slug)}`;
   return (
     <>

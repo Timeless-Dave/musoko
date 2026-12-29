@@ -175,6 +175,7 @@ export function buildFarms(now: Date): {
       showExactLocation: s.exact,
       showPhone: s.phone,
       showEmail: s.email,
+      directoryFarmId: null,
       isDemo: true,
       createdAt: daysAgo(now, created),
       updatedAt: daysAgo(now, reviewed ? created - 2 : 3),

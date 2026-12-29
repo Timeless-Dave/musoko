@@ -168,10 +168,16 @@ test('a new farmer registers, lands on their dashboard awaiting review, and mana
   await page.reload();
   await expect(page.getByLabel('What do you grow or make?')).toHaveValue('Greens, eggs and tomatoes near Pine Bluff.');
 
-  // Not public until Musoko reviews it.
-  await page.goto('/farmers/cypress-row-farm');
-  await expect(page.getByText('This farm is not listed.')).toBeVisible();
+  // Not public until Musoko reviews it: the page answers 404.
+  await expectNotListed(page, '/farmers/cypress-row-farm');
 });
+
+/** A farm that is not public: opened directly, the proxy answers 404 with the not-found page. */
+async function expectNotListed(page: Page, path: string) {
+  const response = await page.goto(path);
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1, name: 'This page is not here.' })).toBeVisible();
+}
 
 /**
  * Makes an account an administrator on the LOCAL stack only. The live site has no
@@ -207,8 +213,7 @@ test('an administrator finds a new registration in the queue, approves it, and b
   await page.getByRole('checkbox', { name: /I agree that Musoko may list my farm’s profile/ }).check();
   await page.getByRole('button', { name: 'Register my farm' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto(`/farmers/${slug}`);
-  await expect(page.getByText('This farm is not listed.')).toBeVisible();
+  await expectNotListed(page, `/farmers/${slug}`);
 
   // Someone who is not an administrator is refused the admin pages' data.
   await page.goto('/admin/registrations');
@@ -248,6 +253,55 @@ test('an administrator finds a new registration in the queue, approves it, and b
   await expect(page.locator('body')).not.toContainText('870-555-0177');
   await expect(page.locator('body')).not.toContainText('3 Private Road');
   await expect(page.getByText(/verified farm|verified farmer/i)).toHaveCount(0);
+});
+
+test('a profile started from a public record hides that record once listed, and the old link comes to the profile', async ({ page, request }) => {
+  test.slow();
+  // Profiles an earlier run left behind are renamed and unlinked, so the record offers its button again.
+  const unlink = () =>
+    localSql(
+      `update farmer_profiles set directory_farm_id = null, farm_name = 'Earlier test ' || id
+       where directory_farm_id = 'dir-whitton-farms' or farm_name = 'Whitton Farms'`,
+    );
+  unlink();
+  try {
+    const adminEmail = unique();
+    await signUp(page, 'Musoko Team', adminEmail);
+    grantAdministrator(adminEmail);
+    await page.context().clearCookies();
+    await signIn(page, adminEmail);
+
+    await page.goto('/admin/farms');
+    const records = page.getByRole('region', { name: 'Farms from public records' });
+    await records.getByRole('link', { name: 'Start a profile from this farm: Whitton Farms' }).click();
+    await expect(page.getByLabel('Farm name')).toHaveValue('Whitton Farms');
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Avery Live');
+    await page.getByLabel('Mobile number').fill('870-555-0113');
+    await page.getByRole('button', { name: 'Save the draft' }).click();
+    await expect(page).toHaveURL(/\/admin\/farms\/farm-[^/?]+$/);
+    const farmId = new URL(page.url()).pathname.split('/').pop()!;
+    expect(localSql(`select directory_farm_id from farmer_profiles where id = '${farmId}'`)).toBe('dir-whitton-farms');
+
+    // A draft hides nothing.
+    expect((await request.get('/farmers/public/whitton-farms')).status()).toBe(200);
+
+    await page.getByRole('radio', { name: 'By phone' }).check();
+    await page.getByRole('button', { name: 'Record consent' }).click();
+    await expect(page.getByText('Recorded.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Approve and list' }).click();
+    await expect(page.getByText('Approved. The profile is listed.')).toBeVisible();
+    const slug = localSql(`select slug from farmer_profiles where id = '${farmId}'`);
+
+    // Listed: the record leaves the directory, and its page moves to the profile.
+    const old = await request.get('/farmers/public/whitton-farms', { maxRedirects: 0 });
+    expect(old.status()).toBe(308);
+    expect(old.headers()['location']).toMatch(new RegExp(`/farmers/${slug}$`));
+    await page.goto('/farmers');
+    await expect(page.locator('a[href="/farmers/public/whitton-farms"]')).toHaveCount(0);
+    await expect(page.locator(`a[href="/farmers/${slug}"]`).first()).toBeVisible();
+  } finally {
+    unlink();
+  }
 });
 
 function localSql(sql: string): string {
