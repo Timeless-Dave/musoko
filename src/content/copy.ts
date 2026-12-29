@@ -1379,6 +1379,13 @@ export const copy = {
       start: 'Start a profile for a farmer',
       awaitingFlag: 'Changes waiting for the farmer’s review',
       listings: (n: number) => (n === 1 ? '1 listing' : `${n} listings`),
+      directoryTitle: 'Farms from public records',
+      directoryLead:
+        'These farms are on Musoko from public sources, without the farmer’s say. Call one: if they want a profile, start it from their record and the farm’s name, town and summary are filled in for you.',
+      fromRecord: 'Start a profile from this farm',
+      fromRecordFor: (name: string) => `Start a profile from this farm: ${name}`,
+      started: 'Profile started',
+      noRecords: 'No public records.',
     },
     editor: {
       newTitle: 'Start a profile for a farmer',
@@ -1395,6 +1402,9 @@ export const copy = {
       saved: 'Saved.',
       savedAwaiting: 'Saved. The profile is now waiting for the farmer’s review.',
       notFound: 'We could not find that profile.',
+      fromRecordLead: (name: string) =>
+        `Filled in from the public record of ${name}. Check every fact with the farmer, then add their name and how to reach them.`,
+      fromRecordMissing: 'We could not find that public record. Fill in the profile by hand.',
     },
     detail: {
       back: 'Back to profiles',

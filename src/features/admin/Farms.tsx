@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { copy } from '@/content/copy';
 import { EmptyState } from '@/design-system/patterns';
-import { Button, ChoiceGroup } from '@/design-system/primitives';
-import type { AdminFarmRow } from '@/domain/admin';
+import { Button, ChoiceGroup, MetaLine } from '@/design-system/primitives';
+import Link from 'next/link';
+import { profileForDirectoryFarm, type AdminFarmRow } from '@/domain/admin';
+import { useDirectoryFarms } from '@/features/catalogue';
 import { FarmRow } from './FarmRow';
 import { useAdminFarms } from './hooks';
 
@@ -57,6 +59,53 @@ export function FarmsPage() {
           {shown.map((row) => (
             <FarmRow key={row.id} row={row} />
           ))}
+        </ul>
+      )}
+      <FromPublicRecords farms={farms} />
+    </section>
+  );
+}
+
+/** The directory's farms, each a button away from a draft profile filled in from its record. */
+function FromPublicRecords({ farms }: { farms: AdminFarmRow[] }) {
+  const { data: records } = useDirectoryFarms();
+  if (!records) return null;
+  const shown = records.filter((r) => r.status !== 'removed').sort((a, b) => a.farmName.localeCompare(b.farmName));
+  return (
+    <section className="admin-subsection" aria-labelledby="records-title">
+      <h3 id="records-title" className="admin-title">
+        {words.directoryTitle}
+      </h3>
+      <p className="admin-lead">{words.directoryLead}</p>
+      {shown.length === 0 ? (
+        <EmptyState sentence={words.noRecords} />
+      ) : (
+        <ul className="admin-list">
+          {shown.map((record) => {
+            const started = profileForDirectoryFarm(record, farms);
+            return (
+              <li key={record.id} className="admin-row">
+                <div className="admin-row__main">
+                  <h4 className="admin-row__title">
+                    <Link href={`/farmers/public/${record.slug}`}>{record.farmName}</Link>
+                  </h4>
+                  <MetaLine>
+                    <span>{record.town}</span>
+                    {started ? <Link href={`/admin/farms/${started.id}`}>{words.started}</Link> : null}
+                  </MetaLine>
+                </div>
+                {started ? null : (
+                  <Button
+                    variant="secondary"
+                    href={`/admin/farms/new?from=${encodeURIComponent(record.slug)}`}
+                    aria-label={words.fromRecordFor(record.farmName)}
+                  >
+                    {words.fromRecord}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

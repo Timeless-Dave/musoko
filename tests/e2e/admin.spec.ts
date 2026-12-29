@@ -349,3 +349,32 @@ test('A11Y-1: the administrator pages have no accessibility violations', async (
     await check(page);
   }
 });
+
+test('CONS-1: a profile started from a public record is filled in from it, stays a draft, and the record shows it started', async ({ page }) => {
+  await asAdmin(page, '/admin/farms');
+  const records = page.getByRole('region', { name: 'Farms from public records' });
+  await records.getByRole('link', { name: 'Start a profile from this farm: Sunlight Farm' }).click();
+
+  await expect(page).toHaveURL(/\/admin\/farms\/new\?from=sunlight-farm/);
+  await expect(page.getByText('Filled in from the public record of Sunlight Farm.')).toBeVisible();
+  await expect(page.getByLabel('Farm name')).toHaveValue('Sunlight Farm');
+  await expect(page.getByRole('button', { name: 'Nearest town: Marvell' })).toBeVisible();
+  await expect(page.getByLabel('What do you grow or make?')).toHaveValue(/veteran-owned, family-run farm near Marvell/);
+  // The record names no one and holds no way to reach them: those come from the call with the farmer.
+  await expect(page.getByLabel('Your name')).toHaveValue('');
+  await expect(page.getByLabel('Mobile number')).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
+  await check(page);
+
+  await page.getByLabel('Your name').fill('Avery Demo');
+  await page.getByLabel('Mobile number').fill('870-555-0112');
+  await page.getByRole('button', { name: 'Save the draft' }).click();
+  await expect(page).toHaveURL(/\/admin\/farms\/farm-/);
+  await expect(page.getByRole('heading', { name: 'Waiting for the farmer’s consent', level: 3 })).toBeVisible();
+
+  await page.goto('/admin/farms');
+  const record = records.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Sunlight Farm', exact: true }) });
+  await expect(record.getByRole('link', { name: 'Profile started' })).toBeVisible();
+  await expect(record.getByRole('link', { name: /Start a profile from this farm/ })).toHaveCount(0);
+  await check(page);
+});
