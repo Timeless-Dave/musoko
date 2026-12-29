@@ -38,6 +38,15 @@ test('the live site shows real farms and markets and no demo bar', async ({ page
   await expect(page.getByText('Forrest City').first()).toBeVisible();
 });
 
+test('a farm or pickup place that is not listed answers 404, a listed one 200', async ({ request }) => {
+  for (const path of ['/farmers/no-such-farm', '/farmers/public/no-such-farm', '/pickup/no-such-place']) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  for (const path of ['/farmers/public/sunlight-farm', '/pickup/delta-circle', '/pickup/forrest-city-farmers-market']) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
 test('a new person signs up, onboards as a business, reports a problem and sees it in the inbox', async ({ page }) => {
   test.slow();
   const email = unique();
