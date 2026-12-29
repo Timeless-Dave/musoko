@@ -1,11 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { copy } from '@/content/copy';
 import { Button, Checkbox, CheckGroup, Field, Select } from '@/design-system/primitives';
-import type { AdminFarm } from '@/domain/admin';
-import { useCommunities } from '@/features/catalogue';
+import { draftFromDirectoryFarm, type AdminFarm } from '@/domain/admin';
+import { useCommunities, useDirectoryFarm } from '@/features/catalogue';
 import { failureWords, fieldWords } from './errors';
 import { useCreateFarm, useUpdateFarm } from './hooks';
 
@@ -69,11 +69,23 @@ function Fields({
   );
 }
 
-/** CONS-1: starting a profile for a farmer. It is saved as a draft with no consent. */
+/**
+ * CONS-1: starting a profile for a farmer. It is saved as a draft with no consent.
+ * Opened with ?from=<slug>, it starts from that farm's public record.
+ */
 export function NewFarm() {
+  const from = useSearchParams().get('from');
+  const { data: record, isPending } = useDirectoryFarm(from ?? '');
+  if (!from) return <NewFarmForm initial={EMPTY} />;
+  if (isPending) return <p role="status">{copy.admin.loading}</p>;
+  if (!record) return <NewFarmForm initial={EMPTY} note={words.fromRecordMissing} />;
+  return <NewFarmForm initial={{ ...EMPTY, ...draftFromDirectoryFarm(record) }} note={words.fromRecordLead(record.farmName)} />;
+}
+
+function NewFarmForm({ initial, note }: { initial: Values; note?: string }) {
   const router = useRouter();
   const create = useCreateFarm();
-  const [values, setValues] = useState<Values>(EMPTY);
+  const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((v) => ({ ...v, [key]: value }));
@@ -96,6 +108,7 @@ export function NewFarm() {
         {words.newTitle}
       </h2>
       <p className="admin-lead">{words.newLead}</p>
+      {note ? <p className="admin-note">{note}</p> : null}
       <form className="admin-form" onSubmit={(e) => void submit(e)} noValidate>
         <Fields values={values} set={set} errors={errors} />
         <div className="admin-form__actions">

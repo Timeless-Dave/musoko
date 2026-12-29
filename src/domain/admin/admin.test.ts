@@ -19,7 +19,9 @@ import {
   awaitingResponseRows,
   buildAdminDraftFarm,
   consentRecordSchema,
+  draftFromDirectoryFarm,
   moderationSchema,
+  profileForDirectoryFarm,
   registrationQueue,
   retentionSettingsSchema,
   toAdminFarmRows,
@@ -202,5 +204,41 @@ describe('awaiting-response list (STAT-1)', () => {
     expect(rows[0]).toMatchObject({ waitingHours: 100, reminderSentAt: '2026-11-14T00:00:00.000Z' });
     // Fourteen days after it was sent, not after the reminder.
     expect(rows[0]!.closesAt).toBe(new Date(now.getTime() - 100 * HOUR + 14 * 24 * HOUR).toISOString());
+  });
+});
+
+describe('starting a profile from a public record', () => {
+  const record = {
+    farmName: 'Whitton Farms',
+    town: 'Tyronza',
+    communityId: asId<CommunityId>('community-tyronza'),
+    summary: 'A family vegetable farm with a weekly box.',
+  };
+
+  it('fills in the name, the town and the summary as the intro', () => {
+    expect(draftFromDirectoryFarm(record)).toEqual({
+      farmName: 'Whitton Farms',
+      communityId: 'community-tyronza',
+      intro: 'A family vegetable farm with a weekly box.',
+      story: '',
+    });
+  });
+
+  it('puts a summary too long for the intro in the story', () => {
+    const long = 'x'.repeat(250);
+    const draft = draftFromDirectoryFarm({ ...record, summary: long });
+    expect(draft.intro).toBe('');
+    expect(draft.story).toBe(long);
+  });
+
+  it('copies nothing a person could be identified or reached by', () => {
+    expect(Object.keys(draftFromDirectoryFarm(record)).sort()).toEqual(['communityId', 'farmName', 'intro', 'story']);
+  });
+
+  it('finds a profile already started for it by name in the same town', () => {
+    const row = (farmName: string, town: string) => ({ farmName, town }) as AdminFarmRow;
+    expect(profileForDirectoryFarm(record, [row('Whitton  farms', 'Tyronza')])?.farmName).toBe('Whitton  farms');
+    expect(profileForDirectoryFarm(record, [row('Whitton Farms', 'Marianna')])).toBeNull();
+    expect(profileForDirectoryFarm(record, [row('Whitton Orchard', 'Tyronza')])).toBeNull();
   });
 });

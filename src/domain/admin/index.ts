@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { checkVerificationDay, isRealDay, type ClaimEvidenceError } from '../claims';
 import { ADMIN_CONSENT_METHODS, hasRecordedConsent, isAwaitingFarmerReview, profileState, type ProfileState } from '../consent';
-import { applyProfileEdit, buildAdminDraftFarm, toOwnFarm, type farmProfileSchema, type OwnFarm } from '../farmer';
+import { applyProfileEdit, buildAdminDraftFarm, FARMER_LIMITS, toOwnFarm, type farmProfileSchema, type OwnFarm } from '../farmer';
 import type { InquiryRecord } from '../inquiry';
 import { autoCloseAt } from '../inquiry/lifecycle';
 import type {
   Claim,
   Community,
   Database,
+  DirectoryFarm,
   FarmerProfile,
   FarmerProfileId,
   IsoDate,
@@ -111,6 +112,42 @@ export function applyAdminProfileEdit(
 }
 
 export { buildAdminDraftFarm };
+
+/**
+ * What a farm's public record fills in when an administrator starts a profile
+ * from it: the farm's name, its town and the record's summary. Nothing else is
+ * copied. The record names no owner and holds no phone or email, and every
+ * fact is still checked with the farmer before consent is recorded.
+ */
+export interface DirectoryDraft {
+  farmName: string;
+  communityId: Community['id'];
+  intro: string;
+  story: string;
+}
+
+export function draftFromDirectoryFarm(farm: Pick<DirectoryFarm, 'farmName' | 'communityId' | 'summary'>): DirectoryDraft {
+  const summary = farm.summary.trim();
+  // A summary too long for the intro goes in the story, where it fits, and the intro is left to write with the farmer.
+  const fitsIntro = summary.length <= FARMER_LIMITS.introMax;
+  return {
+    farmName: farm.farmName.trim().slice(0, FARMER_LIMITS.farmNameMax),
+    communityId: farm.communityId,
+    intro: fitsIntro ? summary : '',
+    story: fitsIntro ? '' : summary.slice(0, FARMER_LIMITS.storyMax),
+  };
+}
+
+const sameName = (a: string) =>
+  a.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** The profile already started for a public-record farm, matched by farm name in the same town. */
+export function profileForDirectoryFarm(
+  farm: Pick<DirectoryFarm, 'farmName' | 'town'>,
+  rows: readonly AdminFarmRow[],
+): AdminFarmRow | null {
+  return rows.find((r) => r.town === farm.town && sameName(r.farmName) === sameName(farm.farmName)) ?? null;
+}
 
 // ---------------------------------------------------------------- views
 
