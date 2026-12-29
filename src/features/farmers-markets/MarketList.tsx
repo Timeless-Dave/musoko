@@ -5,13 +5,20 @@ import { copy } from '@/content/copy';
 import { EmptyState, PageHeader } from '@/design-system/patterns';
 import { Section } from '@/design-system/primitives';
 import { useMilesFrom, usePublicMarkets, usePublicProducts, useSelectedCommunity } from '@/features/catalogue';
+import { useMounted } from '@/lib/useMounted';
 import { MarketRow } from './MarketRow';
 
 export function MarketList() {
-  const { community } = useSelectedCommunity();
+  // This page may hydrate after the query cache has been filled elsewhere.
+  // Until mounted, render what the server rendered: nothing loaded yet.
+  const mounted = useMounted();
+  const selected = useSelectedCommunity();
+  const marketsQuery = usePublicMarkets();
+  const productsQuery = usePublicProducts();
+  const community = mounted ? selected.community : null;
+  const markets = mounted ? marketsQuery.data : undefined;
+  const products = mounted ? productsQuery.data : undefined;
   const milesFrom = useMilesFrom(community);
-  const { data: markets } = usePublicMarkets();
-  const { data: products } = usePublicProducts();
 
   const sorted = useMemo(
     () =>

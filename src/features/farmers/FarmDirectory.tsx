@@ -7,17 +7,25 @@ import { copy } from '@/content/copy';
 import { EmptyState, PageHeader } from '@/design-system/patterns';
 import { Section } from '@/design-system/primitives';
 import { FarmCard, useDirectoryFarms, useMilesFrom, usePublicFarms, usePublicProducts, useSelectedCommunity } from '@/features/catalogue';
+import { useMounted } from '@/lib/useMounted';
 import { DirectoryCard } from './Directory';
 
 /** Lower-case and strip accents, so "helena" finds "Helena-West Helena". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function FarmDirectory() {
-  const { community } = useSelectedCommunity();
+  // This page may hydrate after the query cache has been filled elsewhere.
+  // Until mounted, render what the server rendered: nothing loaded yet.
+  const mounted = useMounted();
+  const selected = useSelectedCommunity();
+  const farmsQuery = usePublicFarms();
+  const productsQuery = usePublicProducts();
+  const directoryQuery = useDirectoryFarms();
+  const community = mounted ? selected.community : null;
+  const farms = mounted ? farmsQuery.data : undefined;
+  const products = mounted ? productsQuery.data : undefined;
+  const directory = mounted ? directoryQuery.data : undefined;
   const milesFrom = useMilesFrom(community);
-  const { data: farms } = usePublicFarms();
-  const { data: products } = usePublicProducts();
-  const { data: directory } = useDirectoryFarms();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
