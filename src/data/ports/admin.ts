@@ -11,7 +11,7 @@ import type { NoResultSearch, PilotMetrics } from '@/domain/analytics';
 import type { FarmProfileInput } from '@/domain/farmer';
 import type { VerifyClaimInput } from '@/domain/claims';
 import type { RetentionStatus } from '@/domain/jobs';
-import type { ClaimId, FarmerProfileId, Settings } from '@/domain/types';
+import type { ClaimId, DirectoryFarmId, FarmerProfileId, Settings } from '@/domain/types';
 import type { Actor } from './auth';
 
 export interface RetentionView {
@@ -45,8 +45,10 @@ export interface AdminGateway {
   /**
    * CONS-1. Starts a profile for a farmer: a draft, no consent, no account, every privacy
    * choice off. Nothing about it is public until consent is recorded and Musoko lists it.
+   * Started from a public-record farm, it is linked to it, and that record's card is
+   * hidden once the profile is public. A record already linked is refused (`record_started`).
    */
-  createFarmForFarmer(actor: Actor, input: FarmProfileInput): Promise<AdminFarm>;
+  createFarmForFarmer(actor: Actor, input: FarmProfileInput, directoryFarmId?: DirectoryFarmId | null): Promise<AdminFarm>;
   /**
    * CONS-3. Edits a profile for the farmer. When something the public reads changed and the
    * farmer had agreed to publication, the profile is marked "awaiting farmer review".

@@ -1,6 +1,7 @@
 import {
   applyAdminProfileEdit,
   buildAdminDraftFarm,
+  checkDirectoryLink,
   checkRecordDay,
   consentRecordSchema,
   moderationSchema,
@@ -131,10 +132,12 @@ export function createDemoAdmin(
       return farmView(db, farmId);
     },
 
-    async createFarmForFarmer(actor, input) {
+    async createFarmForFarmer(actor, input, directoryFarmId) {
       const values = must(parseProfile(input), 'The profile is not complete.');
       const profileId = asId<FarmerProfileId>(newId('farm'));
       const db = await change(actor, (db, now) => {
+        const link = checkDirectoryLink(db.farmer_profiles, directoryFarmId);
+        if (!link.ok) throw invalid('That public record cannot be used.', { form: link.code });
         const community = communityOf(db, values.communityId);
         const street = values.streetAddress?.trim() ? values.streetAddress.trim() : null;
         const built = buildAdminDraftFarm({
@@ -146,6 +149,7 @@ export function createDemoAdmin(
           now,
           isDemo,
           exactPoint: street ? pointFor(community.centre, street) : null,
+          directoryFarmId: link.value,
         });
         return {
           ...db,

@@ -377,4 +377,27 @@ test('CONS-1: a profile started from a public record is filled in from it, stays
   await expect(record.getByRole('link', { name: 'Profile started' })).toBeVisible();
   await expect(record.getByRole('link', { name: /Start a profile from this farm/ })).toHaveCount(0);
   await check(page);
+
+  // A draft hides nothing: the public record is still on the farmers page.
+  await page.goto('/farmers/public/sunlight-farm');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sunlight Farm' })).toBeVisible();
+
+  // Once the profile is listed, the record's card leaves the directory and its old link comes to the profile.
+  await page.goto('/admin/farms');
+  await record.getByRole('link', { name: 'Profile started' }).click();
+  await expect(page).toHaveURL(/\/admin\/farms\/farm-/);
+  await page.getByRole('radio', { name: 'By phone' }).check();
+  await page.getByRole('button', { name: 'Record consent' }).click();
+  await expect(page.getByText('Recorded.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Approve and list' }).click();
+  await expect(page.getByText('Approved. The profile is listed.')).toBeVisible();
+
+  await page.goto('/farmers/public/sunlight-farm');
+  await expect(page).toHaveURL(/\/farmers\/sunlight-farm$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Sunlight Farm' })).toBeVisible();
+  const stillThere = (await stored(page)).db.farmer_profiles.find((f) => f.slug === 'sunlight-farm')!;
+  expect(stillThere).toMatchObject({ directoryFarmId: 'dir-sunlight-farm', publicationStatus: 'published' });
+  await page.goto('/farmers');
+  await expect(page.locator('a[href="/farmers/public/sunlight-farm"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/farmers/sunlight-farm"]').first()).toBeVisible();
 });

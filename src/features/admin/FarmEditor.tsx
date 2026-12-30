@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { copy } from '@/content/copy';
 import { Button, Checkbox, CheckGroup, Field, Select } from '@/design-system/primitives';
 import { draftFromDirectoryFarm, type AdminFarm } from '@/domain/admin';
+import type { DirectoryFarmId } from '@/domain/types';
 import { useCommunities, useDirectoryFarm } from '@/features/catalogue';
 import { failureWords, fieldWords } from './errors';
 import { useCreateFarm, useUpdateFarm } from './hooks';
@@ -76,13 +77,19 @@ function Fields({
 export function NewFarm() {
   const from = useSearchParams().get('from');
   const { data: record, isPending } = useDirectoryFarm(from ?? '');
-  if (!from) return <NewFarmForm initial={EMPTY} />;
+  if (!from) return <NewFarmForm initial={EMPTY} directoryFarmId={null} />;
   if (isPending) return <p role="status">{copy.admin.loading}</p>;
-  if (!record) return <NewFarmForm initial={EMPTY} note={words.fromRecordMissing} />;
-  return <NewFarmForm initial={{ ...EMPTY, ...draftFromDirectoryFarm(record) }} note={words.fromRecordLead(record.farmName)} />;
+  if (!record) return <NewFarmForm initial={EMPTY} directoryFarmId={null} note={words.fromRecordMissing} />;
+  return (
+    <NewFarmForm
+      initial={{ ...EMPTY, ...draftFromDirectoryFarm(record) }}
+      directoryFarmId={record.id}
+      note={words.fromRecordLead(record.farmName)}
+    />
+  );
 }
 
-function NewFarmForm({ initial, note }: { initial: Values; note?: string }) {
+function NewFarmForm({ initial, directoryFarmId, note }: { initial: Values; directoryFarmId: DirectoryFarmId | null; note?: string }) {
   const router = useRouter();
   const create = useCreateFarm();
   const [values, setValues] = useState<Values>(initial);
@@ -94,7 +101,7 @@ function NewFarmForm({ initial, note }: { initial: Values; note?: string }) {
     event.preventDefault();
     setFailed(null);
     try {
-      const farm = await create.mutateAsync(toInput(values));
+      const farm = await create.mutateAsync({ values: toInput(values), directoryFarmId });
       router.push(`/admin/farms/${farm.profile.id}`);
     } catch (error) {
       setErrors(fieldWords(error));

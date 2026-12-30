@@ -5,6 +5,8 @@ import {
   type ClaimId,
   type CommunityId,
   type Database,
+  type DirectoryFarm,
+  type DirectoryFarmId,
   type FarmerPickupOption,
   type FarmerPickupOptionId,
   type FarmerProfile,
@@ -22,7 +24,7 @@ import {
   type Settings,
   type UserId,
 } from '../types';
-import { buildPublicCatalogue, isPubliclyVisible, toPublicFarm, toPublicPickupOption } from './index';
+import { buildPublicCatalogue, isPubliclyVisible, toPublicFarm, toPublicPickupOption, visibleDirectoryFarms } from './index';
 import { findPrivateLeaks } from './leaks';
 
 const now = new Date('2026-11-15T12:00:00.000Z');
@@ -51,7 +53,7 @@ function profile(n: string, over: Partial<FarmerProfile> = {}): FarmerProfile {
     registrationStatus: 'approved', publicationStatus: 'published', consentMethod: 'in_person',
     consentDate: '2026-10-01', consentRecordedBy: admin, farmerReviewedLatestChanges: true,
     reviewMethod: null, reviewDate: null, reviewRecordedBy: null, openToWholesale: false,
-    showExactLocation: false, showPhone: false, showEmail: false, isDemo: true,
+    showExactLocation: false, showPhone: false, showEmail: false, directoryFarmId: null, isDemo: true,
     createdAt: iso('2026-10-01'), updatedAt: iso('2026-10-01'), ...over,
   };
 }
@@ -173,6 +175,37 @@ function farmInput(over: Partial<FarmerProfile> = {}) {
     marketIds: [],
   };
 }
+
+describe('visibleDirectoryFarms', () => {
+  const record = (slug: string, status: DirectoryFarm['status'] = 'unclaimed') =>
+    ({ id: asId<DirectoryFarmId>(`dir-${slug}`), slug, status }) as DirectoryFarm;
+  const records = [record('a'), record('b'), record('c'), record('gone', 'removed')];
+  const shown = (profiles: FarmerProfile[]) => visibleDirectoryFarms({ directory_farms: records, farmer_profiles: profiles }).map((d) => d.slug);
+
+  it('shows every record that is not removed when no profile replaces one', () => {
+    expect(shown([profile('1')])).toEqual(['a', 'b', 'c']);
+  });
+  it('hides a record once the profile started from it is public', () => {
+    expect(shown([profile('1', { directoryFarmId: asId<DirectoryFarmId>('dir-b') })])).toEqual(['a', 'c']);
+  });
+  it('keeps the record while that profile is a draft, declined or taken down', () => {
+    for (const over of [{ publicationStatus: 'draft' }, { registrationStatus: 'rejected' }, { publicationStatus: 'unpublished' }, { consentMethod: null }] as const) {
+      expect(shown([profile('1', { ...over, directoryFarmId: asId<DirectoryFarmId>('dir-b') })])).toEqual(['a', 'b', 'c']);
+    }
+  });
+});
+
+describe('toPublicFarm and the public record it replaced', () => {
+  it('carries the record slug so old links can come to the farm', () => {
+    const d = db();
+    d.farmer_profiles[0] = { ...d.farmer_profiles[0]!, directoryFarmId: asId<DirectoryFarmId>('dir-b') };
+    d.directory_farms = [{ id: asId<DirectoryFarmId>('dir-b'), slug: 'b', status: 'unclaimed' } as DirectoryFarm];
+    expect(buildPublicCatalogue(d, now, settings).farms[0]?.directorySlug).toBe('b');
+  });
+  it('is null for a farm that did not start from a record', () => {
+    expect(buildPublicCatalogue(db(), now, settings).farms.every((f) => f.directorySlug === null)).toBe(true);
+  });
+});
 
 describe('isPubliclyVisible', () => {
   it('requires published and all three consent fields', () => {

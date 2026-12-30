@@ -12,6 +12,9 @@ import { hasDemoCookie } from '@/data/mode';
  *
  * It fails open: if Supabase is slow or answers with an error, the page
  * renders as before and shows its own "not listed" message.
+ *
+ * A public-record page whose farm now has its own profile is not missing: it
+ * moved, and the answer is a permanent redirect to the profile.
  */
 
 /** The public views that hold each kind of page, in the order to ask them. */
@@ -46,26 +49,38 @@ function isDocumentRequest(request: NextRequest): boolean {
 
 const TIMEOUT_MS = 1500;
 
-/** True only when every view answered and none holds the slug. */
-export async function isMissingPublicPage(request: NextRequest): Promise<boolean> {
-  if (!env.supabaseConfigured || !isDocumentRequest(request)) return false;
-  if (hasDemoCookie(request.headers.get('cookie') ?? '')) return false;
+export type PageCheck = { kind: 'render' } | { kind: 'missing' } | { kind: 'moved'; to: string };
+
+const RENDER: PageCheck = { kind: 'render' };
+
+/** The slugs a view holds for one column value: an empty list when none, null when the answer could not be read. */
+async function slugsWhere(view: string, column: string, value: string, signal: AbortSignal): Promise<string[] | null> {
+  const url = `${env.supabaseUrl}/rest/v1/${view}?select=slug&${column}=eq.${encodeURIComponent(value)}&limit=1`;
+  const res = await fetch(url, { headers: { apikey: env.supabasePublishableKey! }, signal, cache: 'no-store' });
+  if (!res.ok) return null;
+  const rows: unknown = await res.json();
+  if (!Array.isArray(rows)) return null;
+  return rows.map((r) => String((r as { slug?: unknown }).slug ?? ''));
+}
+
+/** Missing only when every view answered and none holds the slug. */
+export async function checkPublicPage(request: NextRequest): Promise<PageCheck> {
+  if (!env.supabaseConfigured || !isDocumentRequest(request)) return RENDER;
+  if (hasDemoCookie(request.headers.get('cookie') ?? '')) return RENDER;
   const target = viewsForPath(request.nextUrl.pathname);
-  if (!target) return false;
+  if (!target) return RENDER;
 
   try {
     const signal = AbortSignal.timeout(TIMEOUT_MS);
-    const answers = await Promise.all(
-      target.views.map(async (view) => {
-        const url = `${env.supabaseUrl}/rest/v1/${view}?select=slug&slug=eq.${encodeURIComponent(target.slug)}&limit=1`;
-        const res = await fetch(url, { headers: { apikey: env.supabasePublishableKey! }, signal, cache: 'no-store' });
-        if (!res.ok) return null;
-        const rows: unknown = await res.json();
-        return Array.isArray(rows) ? rows.length > 0 : null;
-      }),
-    );
-    return answers.every((found) => found === false);
+    const answers = await Promise.all(target.views.map((view) => slugsWhere(view, 'slug', target.slug, signal)));
+    if (!answers.every((rows) => rows !== null && rows.length === 0)) return RENDER;
+    if (target.views[0] === 'public_directory_farms') {
+      const moved = await slugsWhere('public_farms', 'directory_slug', target.slug, signal);
+      if (moved === null) return RENDER;
+      if (moved[0]) return { kind: 'moved', to: `/farmers/${encodeURIComponent(moved[0])}` };
+    }
+    return { kind: 'missing' };
   } catch {
-    return false;
+    return RENDER;
   }
 }

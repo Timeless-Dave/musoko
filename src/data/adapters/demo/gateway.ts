@@ -1,5 +1,5 @@
 import { confirmAvailability } from '@/domain/availability';
-import { buildPublicCatalogue, isPubliclyVisible } from '@/domain/privacy';
+import { buildPublicCatalogue, isPubliclyVisible, visibleDirectoryFarms } from '@/domain/privacy';
 import { matchProductType, scrubSearchTerms } from '@/domain/search';
 import type { JobEvent } from '@/domain/jobs';
 import { asId, type EventId, type PublicCatalogue } from '@/domain/types';
@@ -68,11 +68,11 @@ export function createDemoGateway(
     },
     async listDirectoryFarms() {
       await runtime.ready();
-      return copyOf(runtime.read().db.directory_farms.filter((f) => f.status !== 'removed'));
+      return copyOf(visibleDirectoryFarms(runtime.read().db));
     },
     async getDirectoryFarmBySlug(slug) {
       await runtime.ready();
-      const farm = runtime.read().db.directory_farms.find((f) => f.slug === slug && f.status !== 'removed');
+      const farm = visibleDirectoryFarms(runtime.read().db).find((f) => f.slug === slug);
       return farm ? copyOf(farm) : null;
     },
 
